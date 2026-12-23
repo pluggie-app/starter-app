@@ -177,11 +177,12 @@ export interface operations {
           price: string;
           /** @default 1 */
           seats?: number;
+          /** @description redeemed once per end user */
           coupon?: string;
           /** @description The processor's reference to the end user's payment method */
           paymentMethod?: string;
           /**
-           * @description false skips the plan's trial
+           * @description false skips the plan's trial; an end user gets each plan's trial once, so a returning one must pass false
            * @default true
            */
           trial?: boolean;
