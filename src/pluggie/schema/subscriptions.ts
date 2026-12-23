@@ -9,7 +9,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Subscribe an end user (subject) to a price. With a plan trial (and trial not false) it starts trialing; otherwise the first period is invoiced and collected at once: Ledger credit first, then the payment method. The fake processor knows fake:ok and fake:decline. Entitlements apply immediately. */
+    /** Subscribe an end user (subject) to a price. With a plan trial (and trial not false) it starts trialing; otherwise the first period is invoiced and collected at once: Ledger credit first, then the payment method. On the default fake processor fake:ok pays and fake:decline declines; through Payments, a method that needs 3-D Secure fails the charge. Entitlements apply immediately. */
     post: operations["subscriptions.subscriptions.create"];
     delete?: never;
     options?: never;
