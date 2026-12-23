@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Find points for an address or place name, best first. `provider` names who answered; `fake` is the built-in test provider, which knows only a few acme addresses. */
+    /** Find points for an address or place name, best first. `provider` names who answered; `fake` is the built-in test provider, which knows only a few acme addresses; `ref` is the provider's stable id for a result. */
     post: operations["geo.geocode"];
     delete?: never;
     options?: never;
@@ -62,6 +62,23 @@ export interface paths {
     put?: never;
     /** Travel distance (metres) and time (seconds) between two points for a profile. The `fake` provider uses the straight line at a fixed speed, never a road. */
     post: operations["geo.route"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/regions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The map regions installed on this platform: each one's bounding box, its vector tile URL (OpenStreetMap, Protomaps layers) and the credit a map of it must show. Geocoding and routing answer inside these regions. */
+    get: operations["geo.regions.list"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -324,6 +341,8 @@ export interface operations {
               };
               label: string;
               confidence: number;
+              /** @description the provider's stable id, e.g. "osm:N4416197079" */
+              ref?: string;
             }[];
           };
         };
@@ -411,6 +430,8 @@ export interface operations {
               };
               label: string;
               confidence: number;
+              /** @description the provider's stable id, e.g. "osm:N4416197079" */
+              ref?: string;
             } | null;
           };
         };
@@ -494,6 +515,75 @@ export interface operations {
             distanceM: number;
             durationS: number;
             provider: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.regions.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            regions: {
+              id: string;
+              name: string;
+              /** @description [west, south, east, north] */
+              bbox: [number, number, number, number];
+              maxZoom: number;
+              /** @description the tile build date (YYYYMMDD); null until first cut */
+              version: string | null;
+              /** @description the vector tile URL template ({z}/{x}/{y}), Protomaps basemap layers */
+              tiles: string | null;
+              attribution: string;
+            }[];
           };
         };
       };
