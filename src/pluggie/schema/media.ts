@@ -173,6 +173,7 @@ export interface operations {
         anyTags?: string | string[];
         kv?: string | string[];
         profile?: string;
+        status?: "pending" | "processing" | "ready" | "failed" | "quarantined";
         q?: string;
       };
       header?: never;
@@ -201,7 +202,7 @@ export interface operations {
               /** @enum {string} */
               visibility: "public" | "private";
               /** @enum {string} */
-              status: "pending" | "processing" | "ready" | "failed";
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
               checksum: string | null;
               durationSeconds: number | null;
               processingError: string | null;
@@ -233,6 +234,15 @@ export interface operations {
                 credentials: "absent" | "present-unverified";
               } | null;
               aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
               profile: string;
               profileVersion: number;
               createdBy: string;
@@ -332,7 +342,7 @@ export interface operations {
             /** @enum {string} */
             visibility: "public" | "private";
             /** @enum {string} */
-            status: "pending" | "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
             checksum: string | null;
             durationSeconds: number | null;
             processingError: string | null;
@@ -364,6 +374,15 @@ export interface operations {
               credentials: "absent" | "present-unverified";
             } | null;
             aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -464,7 +483,7 @@ export interface operations {
             /** @enum {string} */
             visibility: "public" | "private";
             /** @enum {string} */
-            status: "pending" | "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
             checksum: string | null;
             durationSeconds: number | null;
             processingError: string | null;
@@ -496,6 +515,15 @@ export interface operations {
               credentials: "absent" | "present-unverified";
             } | null;
             aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -594,7 +622,7 @@ export interface operations {
               /** @enum {string} */
               visibility: "public" | "private";
               /** @enum {string} */
-              status: "pending" | "processing" | "ready" | "failed";
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
               checksum: string | null;
               durationSeconds: number | null;
               processingError: string | null;
@@ -626,6 +654,15 @@ export interface operations {
                 credentials: "absent" | "present-unverified";
               } | null;
               aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
               profile: string;
               profileVersion: number;
               createdBy: string;
@@ -712,7 +749,7 @@ export interface operations {
             /** @enum {string} */
             visibility: "public" | "private";
             /** @enum {string} */
-            status: "pending" | "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
             checksum: string | null;
             durationSeconds: number | null;
             processingError: string | null;
@@ -744,6 +781,15 @@ export interface operations {
               credentials: "absent" | "present-unverified";
             } | null;
             aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -820,7 +866,7 @@ export interface operations {
             /** @enum {string} */
             visibility: "public" | "private";
             /** @enum {string} */
-            status: "pending" | "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
             checksum: string | null;
             durationSeconds: number | null;
             processingError: string | null;
@@ -852,6 +898,15 @@ export interface operations {
               credentials: "absent" | "present-unverified";
             } | null;
             aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -999,7 +1054,7 @@ export interface operations {
             /** @enum {string} */
             visibility: "public" | "private";
             /** @enum {string} */
-            status: "pending" | "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
             checksum: string | null;
             durationSeconds: number | null;
             processingError: string | null;
@@ -1031,6 +1086,15 @@ export interface operations {
               credentials: "absent" | "present-unverified";
             } | null;
             aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
