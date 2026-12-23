@@ -109,7 +109,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List every location by priority. */
+    /** List locations: warehouses by priority, each followed by its nodes in walk order. under= narrows to one node's subtree; roots=true lists warehouses only. */
     get: operations["catalog.locations.list"];
     put?: never;
     post?: never;
@@ -126,7 +126,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Stock per SKU and location: on hand, reserved, safety and what is available. Give a SKU or a location (up to 1000 rows). */
+    /** Stock per SKU and location node: on hand, reserved, safety and what is available. Give a SKU, or a location for it and every node under it (up to 1000 rows). */
     get: operations["catalog.stock.levels"];
     put?: never;
     post?: never;
@@ -145,7 +145,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** What can be sold now for up to 500 SKUs, summed over the locations that serve a channel (or one location). A bundle offers what its scarcest component allows; available is null for an untracked SKU. */
+    /** What can be sold now for up to 500 SKUs, per warehouse (the sum of its bins) over the warehouses that serve a channel, or within one location's subtree. A bundle offers what its scarcest component allows; available is null for an untracked SKU. */
     post: operations["catalog.stock.availability"];
     delete?: never;
     options?: never;
@@ -162,7 +162,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Hold stock for a cart or order for holdSeconds (default 900). All lines hold or none do (E_INSUFFICIENT_STOCK names the SKU, location, available and shortfall). Repeating a ref with the same lines returns the same reservation. Bundles hold their components. */
+    /** Hold stock for a cart or order for holdSeconds (default 900). Each line is held in one warehouse (the first serving one that covers it, or the location named), split across its bins in walk order. All lines hold or none do (E_INSUFFICIENT_STOCK names the SKU, location, available and shortfall). Repeating a ref with the same lines returns the same reservation. Bundles hold their components. */
     post: operations["catalog.reservations.create"];
     delete?: never;
     options?: never;
@@ -215,6 +215,23 @@ export interface paths {
     put?: never;
     /** Give a held reservation's stock back. Repeating it is safe; a committed reservation is E_CONFLICT. */
     post: operations["catalog.reservations.release"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/picklists/{ref}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What to pick for a reservation (e.g. order:<id>): each SKU's quantity per bin, by warehouse then walk order, so one shipment goes per warehouse. Empty once the reservation is released or expired. */
+    get: operations["catalog.picklists.get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1185,7 +1202,10 @@ export interface operations {
   };
   "catalog.locations.list": {
     parameters: {
-      query?: never;
+      query?: {
+        under?: string;
+        roots?: boolean;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -1208,6 +1228,11 @@ export interface operations {
               channels: string[];
               priority: number;
               active: boolean;
+              parent: string | null;
+              warehouse: string;
+              depth: number;
+              level: string | null;
+              levels: string[];
               /** Format: date-time */
               updatedAt: string;
             }[];
@@ -1414,7 +1439,7 @@ export interface operations {
           lines: {
             sku: string;
             qty: number;
-            /** @description Fulfil from this location; omitted picks by channel and priority */
+            /** @description Fulfil from this location or a node under it; omitted picks by channel and priority */
             location?: string;
           }[];
           /** @default web */
@@ -1446,6 +1471,7 @@ export interface operations {
             allocations: {
               skuId: string;
               location: string;
+              warehouse: string;
               qty: number;
             }[];
           };
@@ -1521,6 +1547,7 @@ export interface operations {
             allocations: {
               skuId: string;
               location: string;
+              warehouse: string;
               qty: number;
             }[];
           };
@@ -1596,6 +1623,7 @@ export interface operations {
             allocations: {
               skuId: string;
               location: string;
+              warehouse: string;
               qty: number;
             }[];
           };
@@ -1671,6 +1699,77 @@ export interface operations {
             allocations: {
               skuId: string;
               location: string;
+              warehouse: string;
+              qty: number;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.picklists.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ref: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ref: string;
+            /** @enum {string} */
+            status: "held" | "committed" | "released" | "expired";
+            lines: {
+              sku: string;
+              skuId: string;
+              warehouse: string;
+              location: string;
+              level: string | null;
               qty: number;
             }[];
           };
