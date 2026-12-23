@@ -187,6 +187,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/orders/{order}/fulfilments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ship a placed order: one fulfilment per warehouse Catalog holds its stock in, plus one for units held nowhere (untracked or oversold). Ships everything still to ship unless warehouse or lines narrow it. The first shipment of an unpaid order sells its held stock; stock gone by then is E_INSUFFICIENT_STOCK. */
+    post: operations["commerce.fulfilments.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/fulfilments/list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** List an order's fulfilments with their warehouse, units, status and tracking. */
+    post: operations["commerce.fulfilments.list"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/fulfilments/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Move a fulfilment on (pending, picked, shipped, delivered; never back) or set its carrier and tracking. */
+    put: operations["commerce.fulfilments.update"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/fulfilments/{id}/pick-list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What to pick for a fulfilment, bin by bin in Catalog's walk order. Units no bin holds (untracked or oversold) come last with an empty location. */
+    post: operations["commerce.fulfilments.pickList"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/returns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for shipped units back. Each line records the warehouse its units shipped from; more than shipped and not yet asked back is refused. */
+    post: operations["commerce.returns.request"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/returns/{id}/receive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a return in and put its units back in stock through Catalog (reason code returned, once per return line). Receiving it again is a no-op. */
+    post: operations["commerce.returns.receive"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/returns/list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** List an order's returns with their lines and where each was restocked. */
+    post: operations["commerce.returns.list"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -299,6 +418,8 @@ export interface components {
       placedAt?: number | null;
       paidAt?: number | null;
       canceledAt?: number | null;
+      fulfilments?: components["schemas"]["Fulfilment"][];
+      returns?: components["schemas"]["Return"][];
     };
     Address: {
       name: string;
@@ -314,6 +435,57 @@ export interface components {
     Settings: {
       orderPrefix: string;
       holdMinutes: number;
+    };
+    Fulfilment: {
+      id: string;
+      /** @description Catalog's warehouse key; empty for units held nowhere (untracked or oversold) */
+      warehouse: string;
+      lines: {
+        sku: string;
+        skuId: string;
+        qty: number;
+      }[];
+      /** @enum {string} */
+      status: "pending" | "picked" | "shipped" | "delivered";
+      carrier?: string | null;
+      tracking?: string | null;
+      createdAt: number;
+      updatedAt: number;
+      shippedAt?: number | null;
+      deliveredAt?: number | null;
+    };
+    Return: {
+      id: string;
+      lines: {
+        /** @description l1, l2, ...: with the return's id, the key Catalog restocks it under */
+        id: string;
+        sku: string;
+        skuId: string;
+        qty: number;
+        /** @description Where the units shipped from */
+        warehouse: string;
+        /** @description The location restocked on receipt; null when kept out of stock */
+        restockedAt?: string | null;
+      }[];
+      reason?: string | null;
+      /** @enum {string} */
+      status: "requested" | "received";
+      createdAt: number;
+      receivedAt?: number | null;
+    };
+    PickList: {
+      fulfilment: string;
+      warehouse: string;
+      lines: {
+        sku: string;
+        skuId: string;
+        warehouse: string;
+        /** @description The bin to pick from; empty when no bin holds the units */
+        location: string;
+        /** @description The location's level, e.g. bin */
+        level: string;
+        qty: number;
+      }[];
     };
   };
   responses: never;
@@ -1438,6 +1610,680 @@ export interface operations {
       };
       /** @description A SKU has no price in the cart's currency and channel */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.fulfilments.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Only what this warehouse holds; an empty string for units held nowhere */
+          warehouse?: string;
+          /** @description Only these units, drawn from the first warehouses that hold them */
+          lines?: {
+            /** @description The SKU's code or id, as on the order */
+            sku: string;
+            qty: number;
+          }[];
+          /** @description The carrier, e.g. ups */
+          carrier?: string;
+          /** @description The carrier's tracking number */
+          tracking?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The fulfilments made */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            fulfilments: components["schemas"]["Fulfilment"][];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.fulfilments.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest order's token: the token of the cart it was placed from */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The order's fulfilments */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            fulfilments: components["schemas"]["Fulfilment"][];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.fulfilments.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          status?: "pending" | "picked" | "shipped" | "delivered";
+          /** @description The carrier, e.g. ups */
+          carrier?: string;
+          /** @description The carrier's tracking number */
+          tracking?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The fulfilment */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Fulfilment"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.fulfilments.pickList": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description The pick list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PickList"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.returns.request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A guest order's token: the token of the cart it was placed from */
+          token?: string;
+          /** @description The units coming back */
+          lines: {
+            /** @description The SKU's code or id, as on the order */
+            sku: string;
+            qty: number;
+          }[];
+          /** @description Why, shown on the return */
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Return"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.returns.receive": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Put the units back in stock; true by default */
+          restock?: boolean;
+          /** @description Where they go back; the warehouse each shipped from by default. Units shipped from no warehouse are only restocked with a location */
+          location?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The received return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Return"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.returns.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest order's token: the token of the cart it was placed from */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The order's returns */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            returns: components["schemas"]["Return"][];
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order, fulfilment or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      409: {
         headers: {
           [name: string]: unknown;
         };
