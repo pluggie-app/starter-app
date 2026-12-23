@@ -9,7 +9,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Search one index. Keyword mode is full text in the index's language with typo tolerance (unknown words also match close indexed words, listed in `expanded`; `exact` turns it off) and synonyms. Semantic mode ranks by embedding similarity (vectors on). Filters narrow by facet values; facets are counted over every match, not only the page. */
+    /** Search one index. Keyword mode is full text in the index's language with typo tolerance (unknown words also match close indexed words, listed in `expanded`; `exact` turns it off) and synonyms. Semantic mode ranks by embedding similarity (vectors on). Filters narrow by facet values; facets are counted over every match, not only the page. A call for an end user (X-User-Token or a narrowed token) sees only public documents and those whose readers its `search:role:<role>:read` grants name. */
     post: operations["search.query"];
     delete?: never;
     options?: never;
@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Add or replace up to 100 documents in a custom index, by id. The whole batch is written or none of it. */
+    /** Add or replace up to 100 documents in a custom index, by id. The whole batch is written or none of it. `readers` limits a document to end users holding one of those roles (as `search:role:<role>:read` grants); left out, everyone may read it. An index managed by another service refuses (E_FORBIDDEN). */
     post: operations["search.documents.put"];
     delete?: never;
     options?: never;
@@ -43,7 +43,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Remove documents from a custom index by id; ids it does not hold are skipped. */
+    /** Remove documents from a custom index by id; ids it does not hold are skipped. An index managed by another service refuses (E_FORBIDDEN). */
     post: operations["search.documents.delete"];
     delete?: never;
     options?: never;
@@ -120,6 +120,7 @@ export interface operations {
               document: {
                 [key: string]: unknown;
               };
+              sourceRef: string | null;
             }[];
             total: number;
             facets: {
@@ -190,6 +191,8 @@ export interface operations {
             data: {
               [key: string]: unknown;
             };
+            readers?: string[];
+            sourceRef?: string;
           }[];
         };
       };
