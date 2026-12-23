@@ -2,6 +2,7 @@
 import type { Client } from "openapi-fetch";
 import type { paths as AccessPaths } from "./schema/access";
 import type { paths as AiPaths } from "./schema/ai";
+import type { paths as AlarmsPaths } from "./schema/alarms";
 import type { paths as AnalyticsPaths } from "./schema/analytics";
 import type { paths as AuthPaths } from "./schema/auth";
 import type { paths as CatalogPaths } from "./schema/catalog";
@@ -26,6 +27,7 @@ import type { paths as WebhooksPaths } from "./schema/webhooks";
 export const SERVICES = [
   "access",
   "ai",
+  "alarms",
   "analytics",
   "auth",
   "catalog",
@@ -51,6 +53,7 @@ export type ServiceName = (typeof SERVICES)[number];
 export interface ServiceClients {
   access: Client<AccessPaths>;
   ai: Client<AiPaths>;
+  alarms: Client<AlarmsPaths>;
   analytics: Client<AnalyticsPaths>;
   auth: Client<AuthPaths>;
   catalog: Client<CatalogPaths>;
@@ -78,6 +81,7 @@ export function serviceClients(
   return {
     access: make<AccessPaths>("/api/v1/_svc/access"),
     ai: make<AiPaths>("/api/v1/_svc/ai"),
+    alarms: make<AlarmsPaths>("/api/v1/_svc/alarms"),
     analytics: make<AnalyticsPaths>("/api/v1/_svc/analytics"),
     auth: make<AuthPaths>("/api/v1/_svc/auth"),
     catalog: make<CatalogPaths>("/api/v1/_svc/catalog"),
