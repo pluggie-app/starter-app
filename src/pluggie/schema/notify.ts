@@ -211,7 +211,17 @@ export interface operations {
                 phone?: string;
               };
               /** @enum {string} */
-              status: "sending" | "sent" | "delivered" | "failed" | "skipped";
+              status:
+                | "sending"
+                | "sent"
+                | "delivered"
+                | "opened"
+                | "clicked"
+                | "bounced"
+                | "complained"
+                | "failed"
+                | "skipped"
+                | "suppressed";
               reason: string | null;
               via: string | null;
               providerMessageId: string | null;
@@ -220,6 +230,11 @@ export interface operations {
               detail: {
                 [key: string]: number;
               } | null;
+              deliveredAt: string | null;
+              openedAt: string | null;
+              clickedAt: string | null;
+              bouncedAt: string | null;
+              complainedAt: string | null;
               /** Format: date-time */
               createdAt: string;
             }[];
