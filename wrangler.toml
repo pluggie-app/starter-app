@@ -1,0 +1,8 @@
+name = "{{name}}"
+main = "src/worker.ts"
+compatibility_date = "2026-08-01"
+# No nodejs_compat: the kit uses Web standards only.
+
+# Secrets: `wrangler secret put PLUGGIE_TOKEN` (never commit them).
+[vars]
+PLUGGIE_API_URL = "{{PLUGGIE_API_URL}}"
