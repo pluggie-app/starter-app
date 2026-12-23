@@ -41,7 +41,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List products newest first, optionally by status, type or channel. Filtering on attribute values is Search's job. */
+    /** List products newest first, optionally by status, type, kind or channel. Filtering on attribute values is Search's job. */
     get: operations["catalog.products.list"];
     put?: never;
     post?: never;
@@ -92,7 +92,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List one product's SKUs oldest first, or every SKU newest first. */
+    /** List one product's SKUs oldest first, or every SKU newest first. Filter by exact gtin, mpn or isbn. */
     get: operations["catalog.skus.list"];
     put?: never;
     post?: never;
@@ -623,6 +623,7 @@ export interface operations {
         status?: "draft" | "active" | "archived";
         type?: string;
         channel?: string;
+        kind?: "simple" | "variable" | "grouped" | "bundle";
       };
       header?: never;
       path?: never;
@@ -641,6 +642,9 @@ export interface operations {
               id: string;
               handle: string;
               type: string;
+              /** @enum {string} */
+              kind: "simple" | "variable" | "grouped" | "bundle";
+              children: string[];
               title: {
                 [key: string]: string;
               };
@@ -672,6 +676,9 @@ export interface operations {
                 productId: string;
                 code: string;
                 barcode: string | null;
+                gtin: string | null;
+                mpn: string | null;
+                isbn: string | null;
                 options: {
                   [key: string]: string;
                 };
@@ -775,6 +782,9 @@ export interface operations {
             id: string;
             handle: string;
             type: string;
+            /** @enum {string} */
+            kind: "simple" | "variable" | "grouped" | "bundle";
+            children: string[];
             title: {
               [key: string]: string;
             };
@@ -806,6 +816,9 @@ export interface operations {
               productId: string;
               code: string;
               barcode: string | null;
+              gtin: string | null;
+              mpn: string | null;
+              isbn: string | null;
               options: {
                 [key: string]: string;
               };
@@ -908,6 +921,9 @@ export interface operations {
             productId: string;
             code: string;
             barcode: string | null;
+            gtin: string | null;
+            mpn: string | null;
+            isbn: string | null;
             options: {
               [key: string]: string;
             };
@@ -989,6 +1005,9 @@ export interface operations {
         limit?: number;
         cursor?: string;
         product?: string;
+        gtin?: string;
+        mpn?: string;
+        isbn?: string;
       };
       header?: never;
       path?: never;
@@ -1008,6 +1027,9 @@ export interface operations {
               productId: string;
               code: string;
               barcode: string | null;
+              gtin: string | null;
+              mpn: string | null;
+              isbn: string | null;
               options: {
                 [key: string]: string;
               };
