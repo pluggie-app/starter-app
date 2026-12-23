@@ -170,6 +170,8 @@ export interface operations {
         visibility?: "public" | "private";
         labels?: string | string[];
         tags?: string | string[];
+        anyTags?: string | string[];
+        kv?: string | string[];
         profile?: string;
         q?: string;
       };
