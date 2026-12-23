@@ -41,7 +41,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List products newest first, optionally by status, type, kind or channel. Filtering on attribute values is Search's job. */
+    /** List products newest first, optionally by status, type, kind, channel or a taxonomy term (taxonomy and term together). Filtering on attribute values is Search's job. */
     get: operations["catalog.products.list"];
     put?: never;
     post?: never;
@@ -315,6 +315,74 @@ export interface paths {
     };
     /** Products in a category, newest first. Set descendants to include its subcategories. */
     get: operations["catalog.categories.products"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every taxonomy: the built-ins category (hierarchical, many per product, kept by catalog.categories), brand, manufacturer (one per product) and tags (many), then custom ones by key. */
+    get: operations["catalog.taxonomies.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a taxonomy, built-in or custom. */
+    get: operations["catalog.taxonomies.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies/{taxonomy}/terms/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one term of a taxonomy. */
+    get: operations["catalog.terms.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies/{taxonomy}/terms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A taxonomy's terms in path order. Give a parent for its direct children, or a product for the terms it holds. */
+    get: operations["catalog.terms.list"];
     put?: never;
     post?: never;
     delete?: never;
@@ -624,6 +692,8 @@ export interface operations {
         type?: string;
         channel?: string;
         kind?: "simple" | "variable" | "grouped" | "bundle";
+        taxonomy?: string;
+        term?: string;
       };
       header?: never;
       path?: never;
@@ -671,6 +741,9 @@ export interface operations {
                 alt: string;
               }[];
               channels: string[];
+              terms: {
+                [key: string]: string[];
+              };
               skus: {
                 id: string;
                 productId: string;
@@ -811,6 +884,9 @@ export interface operations {
               alt: string;
             }[];
             channels: string[];
+            terms: {
+              [key: string]: string[];
+            };
             skus: {
               id: string;
               productId: string;
@@ -2017,6 +2093,286 @@ export interface operations {
               handle: string;
             }[];
             nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.taxonomies.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              key: string;
+              name: {
+                [key: string]: string;
+              };
+              hierarchical: boolean;
+              multiple: boolean;
+              builtin: boolean;
+              updatedAt: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.taxonomies.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            key: string;
+            name: {
+              [key: string]: string;
+            };
+            hierarchical: boolean;
+            multiple: boolean;
+            builtin: boolean;
+            updatedAt: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.terms.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        taxonomy: string;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            taxonomy: string;
+            key: string;
+            name: {
+              [key: string]: string;
+            };
+            parent: string | null;
+            path: string;
+            depth: number;
+            position: number;
+            /** Format: date-time */
+            updatedAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.terms.list": {
+    parameters: {
+      query?: {
+        parent?: string;
+        product?: string;
+      };
+      header?: never;
+      path: {
+        taxonomy: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              taxonomy: string;
+              key: string;
+              name: {
+                [key: string]: string;
+              };
+              parent: string | null;
+              path: string;
+              depth: number;
+              position: number;
+              /** Format: date-time */
+              updatedAt: string;
+            }[];
           };
         };
       };
