@@ -31,8 +31,25 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Change a live subscription: its price (a new plan's entitlements apply at once; billed from the next period, no proration), seats, payment method (retries an unpaid invoice now) or cancelAtPeriodEnd. */
+    /** Change a live subscription: its price or seats (applied at once; with proration now, the default, an upgrade is invoiced and collected for the rest of the period and a downgrade becomes credit, the period end stays), payment method (retries an unpaid invoice now) or cancelAtPeriodEnd. A new plan's entitlements apply at once. Preview a change with subscriptions.subscriptions.preview-change. */
     patch: operations["subscriptions.subscriptions.update"];
+    trace?: never;
+  };
+  "/subscriptions/{id}/preview-change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What changing a subscription's price or seats would bill, changing nothing: the proration lines, the amount due now or the credit, and the next invoice on the new terms (before usage and credit). */
+    post: operations["subscriptions.subscriptions.preview-change"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/subscriptions/{id}/cancel": {
@@ -224,15 +241,21 @@ export interface operations {
               subscriptionId: string;
               subject: string;
               /** @enum {string} */
+              kind: "period" | "proration";
+              /** @enum {string} */
               status: "open" | "paid" | "void" | "uncollectible";
               currency: string;
               lines: {
                 /** @enum {string} */
-                kind: "base" | "usage" | "discount";
+                kind: "base" | "usage" | "discount" | "proration";
                 description: string;
                 quantity: number;
                 unitAmount: number;
                 amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
               }[];
               subtotal: number;
               discount: number;
@@ -386,6 +409,14 @@ export interface operations {
           /** @description A key unique in this environment, e.g. pro-monthly */
           price?: string;
           seats?: number;
+          /**
+           * @description now (default): the rest of the period is billed on the new terms at once, an upgrade invoiced and a downgrade given back as credit; none: the new terms apply from the next period
+           * @default now
+           * @enum {string}
+           */
+          proration?: "now" | "none";
+          /** @description Retrying with the same key and body returns the first result; a different body is E_CONFLICT */
+          idempotencyKey?: string;
           paymentMethod?: string | null;
           cancelAtPeriodEnd?: boolean;
         };
@@ -420,6 +451,173 @@ export interface operations {
               /** Format: date-time */
               createdAt: string;
             };
+            invoice: {
+              id: string;
+              number: string;
+              subscriptionId: string;
+              subject: string;
+              /** @enum {string} */
+              kind: "period" | "proration";
+              /** @enum {string} */
+              status: "open" | "paid" | "void" | "uncollectible";
+              currency: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              subtotal: number;
+              discount: number;
+              total: number;
+              creditApplied: number | null;
+              amountDue: number;
+              attempts: number;
+              nextAttemptAt: string | null;
+              /** Format: date-time */
+              periodStart: string;
+              /** Format: date-time */
+              periodEnd: string;
+              paidAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            } | null;
+            proration: {
+              currency: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              /** @description invoiced now and collected: Ledger credit first, then the card */
+              amountDue: number;
+              /** @description granted to the end user's Ledger credit, drawn on the next invoices */
+              credit: number;
+            } | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.subscriptions.preview-change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A key unique in this environment, e.g. pro-monthly */
+          price?: string;
+          seats?: number;
+          /**
+           * @description now (default): the rest of the period is billed on the new terms at once, an upgrade invoiced and a downgrade given back as credit; none: the new terms apply from the next period
+           * @default now
+           * @enum {string}
+           */
+          proration?: "now" | "none";
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            currency: string;
+            lines: {
+              /** @enum {string} */
+              kind: "base" | "usage" | "discount" | "proration";
+              description: string;
+              quantity: number;
+              unitAmount: number;
+              amount: number;
+              fraction?: {
+                seconds: number;
+                periodSeconds: number;
+              };
+            }[];
+            /** @description invoiced now and collected: Ledger credit first, then the card */
+            amountDue: number;
+            /** @description granted to the end user's Ledger credit, drawn on the next invoices */
+            credit: number;
+            nextInvoice: {
+              /** Format: date-time */
+              periodStart: string;
+              /** Format: date-time */
+              periodEnd: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              subtotal: number;
+              discount: number;
+              total: number;
+            } | null;
           };
         };
       };
@@ -653,15 +851,21 @@ export interface operations {
               subscriptionId: string;
               subject: string;
               /** @enum {string} */
+              kind: "period" | "proration";
+              /** @enum {string} */
               status: "open" | "paid" | "void" | "uncollectible";
               currency: string;
               lines: {
                 /** @enum {string} */
-                kind: "base" | "usage" | "discount";
+                kind: "base" | "usage" | "discount" | "proration";
                 description: string;
                 quantity: number;
                 unitAmount: number;
                 amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
               }[];
               subtotal: number;
               discount: number;
