@@ -402,6 +402,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -439,6 +441,10 @@ export interface operations {
               /** Format: date-time */
               periodEnd: string;
               paidAt: string | null;
+              /** @description The Payments mode it was charged in; null until it is */
+              mode: ("test" | "live") | null;
+              /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+              voidReason: "mode_changed" | null;
               /** Format: date-time */
               createdAt: string;
             } | null;
@@ -520,6 +526,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -618,6 +626,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -655,6 +665,10 @@ export interface operations {
               /** Format: date-time */
               periodEnd: string;
               paidAt: string | null;
+              /** @description The Payments mode it was charged in; null until it is */
+              mode: ("test" | "live") | null;
+              /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+              voidReason: "mode_changed" | null;
               /** Format: date-time */
               createdAt: string;
             } | null;
@@ -872,6 +886,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -1049,6 +1065,10 @@ export interface operations {
               /** Format: date-time */
               periodEnd: string;
               paidAt: string | null;
+              /** @description The Payments mode it was charged in; null until it is */
+              mode: ("test" | "live") | null;
+              /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+              voidReason: "mode_changed" | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -1409,6 +1429,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             }[];
@@ -1509,6 +1531,10 @@ export interface operations {
               /** Format: date-time */
               periodEnd: string;
               paidAt: string | null;
+              /** @description The Payments mode it was charged in; null until it is */
+              mode: ("test" | "live") | null;
+              /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+              voidReason: "mode_changed" | null;
               /** Format: date-time */
               createdAt: string;
             }[];
@@ -1606,6 +1632,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1643,6 +1671,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 } | null;
@@ -1668,6 +1700,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1705,6 +1739,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1735,6 +1773,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1772,6 +1812,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1858,6 +1902,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1895,6 +1941,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 } | null;
@@ -1920,6 +1970,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1957,6 +2009,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -1987,6 +2043,8 @@ export interface operations {
                   currentPeriodEnd: string;
                   cancelAtPeriodEnd: boolean;
                   canceledAt: string | null;
+                  /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+                  mode: ("test" | "live") | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -2024,6 +2082,10 @@ export interface operations {
                   /** Format: date-time */
                   periodEnd: string;
                   paidAt: string | null;
+                  /** @description The Payments mode it was charged in; null until it is */
+                  mode: ("test" | "live") | null;
+                  /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+                  voidReason: "mode_changed" | null;
                   /** Format: date-time */
                   createdAt: string;
                 };
@@ -2222,6 +2284,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -2259,6 +2323,10 @@ export interface operations {
               /** Format: date-time */
               periodEnd: string;
               paidAt: string | null;
+              /** @description The Payments mode it was charged in; null until it is */
+              mode: ("test" | "live") | null;
+              /** @description mode_changed: Payments left the subscription's mode, so billing voided it and canceled the subscription */
+              voidReason: "mode_changed" | null;
               /** Format: date-time */
               createdAt: string;
             } | null;
@@ -2358,6 +2426,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
@@ -2438,6 +2508,8 @@ export interface operations {
               currentPeriodEnd: string;
               cancelAtPeriodEnd: boolean;
               canceledAt: string | null;
+              /** @description The Payments mode its first charge ran in (null until one has); renewals stay in it */
+              mode: ("test" | "live") | null;
               /** Format: date-time */
               createdAt: string;
             };
