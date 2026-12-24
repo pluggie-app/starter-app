@@ -94,7 +94,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Reserve an amount on an account: it stops counting as available until ledger.release frees it or ledger.capture posts it. Holds do not expire. Retrying with the same idempotencyKey returns the first hold. */
+    /** Reserve an amount on an account: it stops counting as available until ledger.release frees it or ledger.capture posts it. With expiresAt the hold lapses on its own: the sweep frees it, publishes ledger.hold.expired, and ledger.capture then refuses it with E_CONFLICT. Retrying with the same idempotencyKey returns the first hold. */
     post: operations["ledger.hold"];
     delete?: never;
     options?: never;
@@ -128,7 +128,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Free a pending hold. Releasing a released hold returns it unchanged; a captured hold is E_CONFLICT. */
+    /** Free a pending hold. Releasing a released or expired hold returns it unchanged; a captured hold is E_CONFLICT. */
     post: operations["ledger.release"];
     delete?: never;
     options?: never;
@@ -581,6 +581,11 @@ export interface operations {
           account: string;
           amount: number;
           memo?: string;
+          /**
+           * Format: date-time
+           * @description When the hold lapses: the sweep then frees it, publishes ledger.hold.expired, and it can no longer be captured. Must be in the future, at most 366 days ahead; omit for a hold that stays until released or captured
+           */
+          expiresAt?: string;
         };
       };
     };
@@ -597,10 +602,11 @@ export interface operations {
               account: string;
               amount: number;
               /** @enum {string} */
-              status: "pending" | "released" | "captured";
+              status: "pending" | "released" | "captured" | "expired";
               idempotencyKey: string;
               memo: string | null;
               postingId: string | null;
+              expiresAt: string | null;
               /** Format: date-time */
               createdAt: string;
               closedAt: string | null;
@@ -669,10 +675,11 @@ export interface operations {
             account: string;
             amount: number;
             /** @enum {string} */
-            status: "pending" | "released" | "captured";
+            status: "pending" | "released" | "captured" | "expired";
             idempotencyKey: string;
             memo: string | null;
             postingId: string | null;
+            expiresAt: string | null;
             /** Format: date-time */
             createdAt: string;
             closedAt: string | null;
@@ -739,10 +746,11 @@ export interface operations {
             account: string;
             amount: number;
             /** @enum {string} */
-            status: "pending" | "released" | "captured";
+            status: "pending" | "released" | "captured" | "expired";
             idempotencyKey: string;
             memo: string | null;
             postingId: string | null;
+            expiresAt: string | null;
             /** Format: date-time */
             createdAt: string;
             closedAt: string | null;
@@ -820,10 +828,11 @@ export interface operations {
               account: string;
               amount: number;
               /** @enum {string} */
-              status: "pending" | "released" | "captured";
+              status: "pending" | "released" | "captured" | "expired";
               idempotencyKey: string;
               memo: string | null;
               postingId: string | null;
+              expiresAt: string | null;
               /** Format: date-time */
               createdAt: string;
               closedAt: string | null;
