@@ -246,6 +246,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/rollouts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List rollouts, newest first, optionally by status, as of their last evaluation. */
+    get: operations["devices.rollout.list"];
+    put?: never;
+    /** Start a firmware rollout to a group in waves. Each wave soaks, gated on Alarms, before the next. The plan caps unfinished rollouts. */
+    post: operations["devices.rollout.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rollouts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a rollout, advancing it first: per-wave progress and the devices the current wave waits for. */
+    get: operations["devices.rollout.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rollouts/{id}/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause a running rollout: no more writes or advances until resumed. */
+    post: operations["devices.rollout.pause"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rollouts/{id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resume a paused or halted rollout; the gate window and the soak restart. */
+    post: operations["devices.rollout.resume"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rollouts/{id}/rollback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Roll back: each written device whose desired.firmware is still this rollout's gets its previous one back. */
+    post: operations["devices.rollout.rollback"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -345,6 +431,60 @@ export interface components {
     };
     Next: {
       command: components["schemas"]["Command"] | null;
+    };
+    Rollout: {
+      id: string;
+      group: string;
+      version: string;
+      artifact: {
+        /**
+         * Format: uuid
+         * @description The Media file id: private and ready
+         */
+        attachment: string;
+        /** @description The file's sha256; must match Media's checksum */
+        sha256: string;
+        /** @description The Ed25519 signature of the file, base64 */
+        signature: string;
+        /** @description The public key the device checks the signature with */
+        keyId: string;
+      };
+      /** @description How many devices each wave holds */
+      waves: number[];
+      gate?: {
+        /** @enum {string} */
+        severity: "critical" | "major" | "minor" | "warning" | "info";
+        rules?: string[];
+      } | null;
+      soakSeconds: number;
+      /** @enum {string} */
+      status: "running" | "paused" | "halted" | "completed" | "rolled_back";
+      /** @description The current wave, from 1 */
+      wave: number;
+      /** @description Where the gate window starts: the wave's start or the last resume */
+      waveStartedAt: number;
+      soakStartedAt?: number | null;
+      /** @description Why it halted */
+      reason?: string | null;
+      /** @description What stopped the last evaluation (a Media or Alarms call) */
+      lastError?: string | null;
+      createdAt: number;
+      updatedAt: number;
+      finishedAt?: number | null;
+    };
+    RolloutView: components["schemas"]["Rollout"] & {
+      progress: {
+        wave?: number;
+        devices?: number;
+        updated?: number;
+        skipped?: number;
+      }[];
+      /** @description Up to 50 devices the current wave waits for */
+      waiting: string[];
+    };
+    RolloutPage: {
+      items: components["schemas"]["Rollout"][];
+      cursor?: string | null;
     };
   };
   responses: never;
@@ -1808,6 +1948,455 @@ export interface operations {
         };
       };
       /** @description Taken, a version conflict (E_VERSION_CONFLICT), a full queue (E_QUEUE_FULL) or a finished command */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.list": {
+    parameters: {
+      query?: {
+        status?: "running" | "paused" | "halted" | "completed" | "rolled_back";
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutPage"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The group whose active devices the rollout targets */
+          group: string;
+          /** @description The firmware version devices report when updated */
+          version: string;
+          artifact: {
+            /**
+             * Format: uuid
+             * @description The Media file id: private and ready
+             */
+            attachment: string;
+            /** @description The file's sha256; must match Media's checksum */
+            sha256: string;
+            /** @description The Ed25519 signature of the file, base64 */
+            signature: string;
+            /** @description The public key the device checks the signature with */
+            keyId: string;
+          };
+          /** @description Cumulative percent steps or added counts; devices left over form a last wave. One wave by default */
+          waves?: {
+            percent?: number;
+            count?: number;
+          }[];
+          /** @description An alarm at this severity or worse on a written device halts the rollout */
+          gate?: {
+            /** @enum {string} */
+            severity: "critical" | "major" | "minor" | "warning" | "info";
+            rules?: string[];
+          };
+          /** @description How long a wave soaks once updated, 600 by default */
+          soakSeconds?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutView"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan's unfinished rollouts are reached (E_PLAN_LIMIT, devices.rollouts) */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such group or Media file */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A device is in another unfinished rollout */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Media failed (E_UPSTREAM) */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Media, or Alarms for a gate, is not listed in this deployment (E_SERVICE_REQUIRED) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutView"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such rollout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutView"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such rollout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The rollout is in a state the change does not apply to, or is being evaluated */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutView"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such rollout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The rollout is in a state the change does not apply to, or is being evaluated */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "devices.rollout.rollback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RolloutView"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such rollout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The rollout is in a state the change does not apply to, or is being evaluated */
       409: {
         headers: {
           [name: string]: unknown;
