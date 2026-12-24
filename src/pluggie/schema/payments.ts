@@ -10,7 +10,7 @@ export interface paths {
     /** Payments, newest first; filter by status, the service that created them (commerce, subscriptions), subject, email or creation time, or search by id, processor ref, email or amount. */
     get: operations["payments.payments.list"];
     put?: never;
-    /** Create a payment in the currency's minor unit (1000 usd = $10.00). With a method it is sent at once: succeeded, requires_action (confirm it after the customer authenticates) or requires_capture (manual capture). Without one it waits in requires_method and clientSecret is for the processor's payment form. A decline is E_PAYMENT_DECLINED. Pluggie's application fee is set from policy. */
+    /** Create a payment in the currency's minor unit (1000 usd = $10.00). With a method it is sent at once: succeeded, requires_action (confirm it after the customer authenticates) or requires_capture (manual capture). Without one it waits in requires_method and clientSecret is for the processor's payment form. A decline is E_PAYMENT_DECLINED. Pluggie's application fee is set from policy. It is made in the environment's current mode; pass mode to refuse (E_MODE_MISMATCH) if that is not the one you expect. */
     post: operations["payments.payments.create"];
     delete?: never;
     options?: never;
@@ -179,7 +179,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** A subject's saved payment methods: tokens and card brand and last four only. */
+    /** A subject's saved payment methods in a mode: tokens and card brand and last four only. A test method never charges in live, nor the other way. */
     get: operations["payments.methods.list"];
     put?: never;
     post?: never;
@@ -247,6 +247,7 @@ export interface operations {
         sourceService?: string;
         subject?: string;
         email?: string;
+        mode?: "test" | "live";
         from?: string;
         to?: string;
         q?: string;
@@ -286,6 +287,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -421,6 +427,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -534,6 +545,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -638,6 +654,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -748,6 +769,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -852,6 +878,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -922,6 +953,7 @@ export interface operations {
         limit?: number;
         cursor?: string;
         paymentId?: string;
+        mode?: "test" | "live";
       };
       header?: never;
       path?: never;
@@ -943,6 +975,11 @@ export interface operations {
               reason: string | null;
               /** @enum {string} */
               status: "pending" | "succeeded" | "failed";
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               idempotencyKey: string;
               /** Format: date-time */
               createdAt: string;
@@ -1024,6 +1061,11 @@ export interface operations {
               reason: string | null;
               /** @enum {string} */
               status: "pending" | "succeeded" | "failed";
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               idempotencyKey: string;
               /** Format: date-time */
               createdAt: string;
@@ -1050,6 +1092,11 @@ export interface operations {
               feeMode: "processor" | "billed";
               /** @description The provider connection; null is the platform */
               connectionId: string | null;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** @enum {string} */
               status:
                 | "requires_method"
@@ -1121,6 +1168,7 @@ export interface operations {
         limit?: number;
         cursor?: string;
         status?: "needs_response" | "under_review" | "won" | "lost";
+        mode?: "test" | "live";
       };
       header?: never;
       path?: never;
@@ -1142,6 +1190,11 @@ export interface operations {
               reason: string;
               /** @enum {string} */
               status: "needs_response" | "under_review" | "won" | "lost";
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               evidence: {
                 [key: string]: string;
               } | null;
@@ -1217,6 +1270,11 @@ export interface operations {
               reason: string;
               /** @enum {string} */
               status: "needs_response" | "under_review" | "won" | "lost";
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               evidence: {
                 [key: string]: string;
               } | null;
@@ -1300,6 +1358,11 @@ export interface operations {
               reason: string;
               /** @enum {string} */
               status: "needs_response" | "under_review" | "won" | "lost";
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               evidence: {
                 [key: string]: string;
               } | null;
@@ -1381,6 +1444,11 @@ export interface operations {
               token: string;
               brand: string;
               last4: string;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** Format: date-time */
               createdAt: string;
             } | null;
@@ -1429,6 +1497,7 @@ export interface operations {
     parameters: {
       query: {
         subject: string;
+        mode?: "test" | "live";
       };
       header?: never;
       path?: never;
@@ -1449,6 +1518,11 @@ export interface operations {
               token: string;
               brand: string;
               last4: string;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** Format: date-time */
               createdAt: string;
             }[];
@@ -1517,6 +1591,11 @@ export interface operations {
               token: string;
               brand: string;
               last4: string;
+              /**
+               * @description The mode it lives in: test or live
+               * @enum {string}
+               */
+              mode: "test" | "live";
               /** Format: date-time */
               createdAt: string;
             };
