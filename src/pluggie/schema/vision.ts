@@ -147,7 +147,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** What the sampler samples: each camera's relay path, source, interval, width and lowest motion threshold. Never the URL. */
+    /** What the sampler samples: per camera, its environment, relay path, source, interval and width, and per watcher on it the schedule, zones and motion threshold it gates on. Never the URL. */
     get: operations["vision.sampler.cameras"];
     put?: never;
     post?: never;
@@ -368,6 +368,7 @@ export interface components {
     Submitted: {
       camera?: string;
       at?: number;
+      global?: boolean;
       watchers?: {
         watcher?: string;
         event?: string | null;
@@ -378,12 +379,21 @@ export interface components {
     SamplerCameras: {
       items?: {
         device?: string;
+        environment?: string;
         relayPath?: string;
         /** @enum {string} */
         source?: "pull" | "push";
         intervalSeconds?: number;
         width?: number;
-        minThreshold?: number | null;
+        /** @description One per enabled watcher on the camera */
+        gates?: {
+          watcher?: string;
+          /** @description timeZone and windows, as the watcher has them */
+          schedule?: Record<string, never>;
+          /** @description The watcher's zones that apply to this camera */
+          zones?: Record<string, never>[];
+          motionThreshold?: number;
+        }[];
       }[];
     };
     Event: {
@@ -1660,6 +1670,8 @@ export interface operations {
           jpegBase64: string;
           /** @description Per cell, row by row, the share (0-255) of its pixels that changed */
           grid: number[];
+          /** @description A lighting change (more than 80 % of cells moved) seen on two samples in a row; false by default */
+          global?: boolean;
         };
       };
     };
