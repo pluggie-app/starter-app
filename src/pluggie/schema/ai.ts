@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Turn up to 100 texts into vectors for search and similarity. Metered in tokens. */
+    /** Turn up to 100 texts, or up to 4 images (png or jpeg, base64), into vectors for search and similarity. Texts are metered in tokens, images per image; E_UNCONFIGURED when the deployment has no image embedding provider. */
     post: operations["ai.embed"];
     delete?: never;
     options?: never;
@@ -223,7 +223,18 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          inputs: string[];
+          /** @description Up to 100 texts. */
+          inputs?: string[];
+          /** @description Up to 4 images (png or jpeg), instead of inputs. */
+          images?: {
+            /**
+             * Format: base64
+             * @description The image, base64-encoded, at most 5 MB decoded.
+             */
+            image: string;
+            /** @enum {string} */
+            contentType: "image/png" | "image/jpeg";
+          }[];
           model?: string;
         };
       };
