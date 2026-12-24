@@ -243,6 +243,30 @@ export interface operations {
                   confidence: number;
                 }[];
               } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
               profile: string;
               profileVersion: number;
               createdBy: string;
@@ -382,6 +406,30 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+            } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
             } | null;
             profile: string;
             profileVersion: number;
@@ -524,6 +572,30 @@ export interface operations {
                 confidence: number;
               }[];
             } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -663,6 +735,30 @@ export interface operations {
                   confidence: number;
                 }[];
               } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
               profile: string;
               profileVersion: number;
               createdBy: string;
@@ -790,6 +886,30 @@ export interface operations {
                 confidence: number;
               }[];
             } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
+            } | null;
             profile: string;
             profileVersion: number;
             createdBy: string;
@@ -906,6 +1026,30 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+            } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
             } | null;
             profile: string;
             profileVersion: number;
@@ -1094,6 +1238,30 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+            } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
             } | null;
             profile: string;
             profileVersion: number;
