@@ -796,6 +796,7 @@ export interface operations {
         kind?: "simple" | "variable" | "grouped" | "bundle";
         taxonomy?: string;
         term?: string;
+        locale?: string;
       };
       header?: never;
       path?: never;
@@ -843,6 +844,8 @@ export interface operations {
                 alt: string;
               }[];
               channels: string[];
+              publishAt: string | null;
+              publishChannels: string[];
               terms: {
                 [key: string]: string[];
               };
@@ -893,6 +896,13 @@ export interface operations {
               createdAt: string;
               /** Format: date-time */
               updatedAt: string;
+              resolved: {
+                locale: string;
+                title: string | null;
+                titleLocale: string | null;
+                description: string | null;
+                descriptionLocale: string | null;
+              } | null;
             }[];
             nextCursor: string | null;
           };
@@ -938,7 +948,9 @@ export interface operations {
   };
   "catalog.products.get": {
     parameters: {
-      query?: never;
+      query?: {
+        locale?: string;
+      };
       header?: never;
       path: {
         ref: string;
@@ -986,6 +998,8 @@ export interface operations {
               alt: string;
             }[];
             channels: string[];
+            publishAt: string | null;
+            publishChannels: string[];
             terms: {
               [key: string]: string[];
             };
@@ -1036,6 +1050,13 @@ export interface operations {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+            resolved: {
+              locale: string;
+              title: string | null;
+              titleLocale: string | null;
+              description: string | null;
+              descriptionLocale: string | null;
+            } | null;
           };
         };
       };
