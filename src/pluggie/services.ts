@@ -9,6 +9,7 @@ import type { paths as CatalogPaths } from "./schema/catalog";
 import type { paths as ChatPaths } from "./schema/chat";
 import type { paths as CommercePaths } from "./schema/commerce";
 import type { paths as DevicesPaths } from "./schema/devices";
+import type { paths as DiscoveryPaths } from "./schema/discovery";
 import type { paths as FlagsPaths } from "./schema/flags";
 import type { paths as GeoPaths } from "./schema/geo";
 import type { paths as LedgerPaths } from "./schema/ledger";
@@ -36,6 +37,7 @@ export const SERVICES = [
   "chat",
   "commerce",
   "devices",
+  "discovery",
   "flags",
   "geo",
   "ledger",
@@ -64,6 +66,7 @@ export interface ServiceClients {
   chat: Client<ChatPaths>;
   commerce: Client<CommercePaths>;
   devices: Client<DevicesPaths>;
+  discovery: Client<DiscoveryPaths>;
   flags: Client<FlagsPaths>;
   geo: Client<GeoPaths>;
   ledger: Client<LedgerPaths>;
@@ -94,6 +97,7 @@ export function serviceClients(
     chat: make<ChatPaths>("/api/v1/_svc/chat"),
     commerce: make<CommercePaths>("/api/v1/_svc/commerce"),
     devices: make<DevicesPaths>("/api/v1/_svc/devices"),
+    discovery: make<DiscoveryPaths>("/api/v1/_svc/discovery"),
     flags: make<FlagsPaths>("/api/v1/_svc/flags"),
     geo: make<GeoPaths>("/api/v1/_svc/geo"),
     ledger: make<LedgerPaths>("/api/v1/_svc/ledger"),
