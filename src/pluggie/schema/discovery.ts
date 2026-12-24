@@ -113,16 +113,36 @@ export interface components {
     FeedPage: {
       /** @description The next page; absent on the last */
       cursor?: string;
+      /**
+       * @description Set when the feed could not serve as asked, e.g. a for-you feed for a subject with no history
+       * @enum {string}
+       */
+      fallback?: "trending";
       items: {
         id: string;
         /** @description The placement's label on a sponsored item */
         label?: string;
+        /** @enum {string} */
+        reason?:
+          | "also-bought"
+          | "also-viewed"
+          | "related"
+          | "for-you"
+          | "trending"
+          | "search"
+          | "fixed"
+          | "pinned"
+          | "sponsored";
+        /** @description Absent on pinned and sponsored items */
+        score?: number;
         /** @enum {string} */
         source: "catalog" | "content";
         sponsored?: boolean;
       }[];
       /** @description Carry it on Analytics events for attribution */
       servingId: string;
+      /** @description Candidate sources this build could not run */
+      skipped?: string[];
     };
     Item: {
       id: string;
@@ -257,15 +277,6 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description Not implemented in this build */
-      501: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
     };
   };
   "discovery.recommend": {
@@ -321,15 +332,6 @@ export interface operations {
       };
       /** @description Not allowed */
       403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/json": components["schemas"]["Error"];
-        };
-      };
-      /** @description Not implemented in this build */
-      501: {
         headers: {
           [name: string]: unknown;
         };
