@@ -154,6 +154,176 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/catalog": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The plans an end user may choose, for a pricing page: active plans in key order, each with its active prices (plans without one are left out). Plan metadata is shown as is. */
+    get: operations["subscriptions.plans.public"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in end user's own subscriptions, newest first, and the entitlements they have now. Needs X-User-Token. */
+    get: operations["subscriptions.me.subscriptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/invoices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in end user's own invoices, newest first, optionally of one of their subscriptions. Needs X-User-Token. */
+    get: operations["subscriptions.me.invoices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The signed-in end user subscribes themself to a price. A plan trial they have not used starts trialing; otherwise the first period is charged now (Ledger credit first). status complete: done. requires_action: the card needs 3-D Secure; finish it with payment.clientSecret, then call subscriptions.me.checkout-complete (the subscription stays incomplete, with no entitlements, until then). pending: the payment is still settling; call checkout-complete later. A decline is E_PAYMENT_DECLINED and nothing is kept. Pass the same idempotencyKey on a retry. Needs X-User-Token. */
+    post: operations["subscriptions.me.checkout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions/{id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Finish a checkout after 3-D Secure: a paid payment makes the subscription active, a refused one ends it (E_PAYMENT_DECLINED), one still settling returns pending. A finished checkout returns as it is. Needs X-User-Token. */
+    post: operations["subscriptions.me.checkout-complete"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions/{id}/preview-change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What moving the signed-in end user's subscription to another price or seat count would bill, changing nothing: the prorated amount due now or the credit, and the next invoice. Needs X-User-Token. */
+    post: operations["subscriptions.me.change-preview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions/{id}/change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Move the signed-in end user's subscription to another price or seat count, prorated now: an upgrade is invoiced and charged off-session at once, a downgrade becomes credit. Preview it with subscriptions.me.change-preview. Needs X-User-Token. */
+    post: operations["subscriptions.me.change"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions/{id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel the signed-in end user's subscription at the period's end; entitlements last until then and subscriptions.me.resume undoes it. Needs X-User-Token. */
+    post: operations["subscriptions.me.cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/me/subscriptions/{id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Keep the signed-in end user's subscription going after a cancel at the period's end. Needs X-User-Token. */
+    post: operations["subscriptions.me.resume"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/portal-links": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A link to the hosted billing portal for one end user, from the app's backend: the plan, the next invoice, past invoices, change plan with a preview, cancel and resume. It works for 15 minutes and returns to returnUrl, whose origin must be in settings portalReturnOrigins. */
+    post: operations["subscriptions.portal.link"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -220,7 +390,7 @@ export interface operations {
               plan: string;
               price: string;
               /** @enum {string} */
-              status: "trialing" | "active" | "past_due" | "canceled";
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
               seats: number;
               coupon: string | null;
               couponPeriodsLeft: number | null;
@@ -338,7 +508,7 @@ export interface operations {
               plan: string;
               price: string;
               /** @enum {string} */
-              status: "trialing" | "active" | "past_due" | "canceled";
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
               seats: number;
               coupon: string | null;
               couponPeriodsLeft: number | null;
@@ -436,7 +606,7 @@ export interface operations {
               plan: string;
               price: string;
               /** @enum {string} */
-              status: "trialing" | "active" | "past_due" | "canceled";
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
               seats: number;
               coupon: string | null;
               couponPeriodsLeft: number | null;
@@ -690,7 +860,7 @@ export interface operations {
               plan: string;
               price: string;
               /** @enum {string} */
-              status: "trialing" | "active" | "past_due" | "canceled";
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
               seats: number;
               coupon: string | null;
               couponPeriodsLeft: number | null;
@@ -1075,6 +1245,1271 @@ export interface operations {
         content: {
           "application/json": {
             balance: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.plans.public": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              key: string;
+              name: string;
+              entitlements: string[];
+              trialDays: number;
+              metadata: {
+                [key: string]: string;
+              };
+              prices: {
+                key: string;
+                plan: string;
+                currency: string;
+                amount: number;
+                /** @enum {string} */
+                interval: "month" | "year";
+                intervalCount: number;
+                perSeat: boolean;
+                usage: {
+                  meter: string;
+                  unitAmount: number;
+                  includedUnits: number;
+                }[];
+              }[];
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.subscriptions": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        status?: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              subject: string;
+              plan: string;
+              price: string;
+              /** @enum {string} */
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+              seats: number;
+              coupon: string | null;
+              couponPeriodsLeft: number | null;
+              paymentMethod: string | null;
+              trialEnd: string | null;
+              /** Format: date-time */
+              currentPeriodStart: string;
+              /** Format: date-time */
+              currentPeriodEnd: string;
+              cancelAtPeriodEnd: boolean;
+              canceledAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            nextCursor: string | null;
+            entitlements: string[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.invoices": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        subscriptionId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              number: string;
+              subscriptionId: string;
+              subject: string;
+              /** @enum {string} */
+              kind: "period" | "proration";
+              /** @enum {string} */
+              status: "open" | "paid" | "void" | "uncollectible";
+              currency: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              subtotal: number;
+              discount: number;
+              total: number;
+              creditApplied: number | null;
+              amountDue: number;
+              attempts: number;
+              nextAttemptAt: string | null;
+              /** Format: date-time */
+              periodStart: string;
+              /** Format: date-time */
+              periodEnd: string;
+              paidAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.checkout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A key unique in this environment, e.g. pro-monthly */
+          price: string;
+          /** @default 1 */
+          seats?: number;
+          /** @description redeemed once per end user */
+          coupon?: string;
+          /** @description The processor's reference to the end user's payment method */
+          paymentMethod: string;
+          /** @description Retrying with the same key and body returns the first result; a different body is E_CONFLICT */
+          idempotencyKey?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                status: "complete";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                } | null;
+              }
+            | {
+                /** @constant */
+                status: "requires_action";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                payment: {
+                  id: string;
+                  /** @description finish 3-D Secure with the processor's SDK (Stripe.js), then complete */
+                  clientSecret: string;
+                };
+              }
+            | {
+                /** @constant */
+                status: "pending";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                payment: {
+                  id: string;
+                };
+              };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.checkout-complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | {
+                /** @constant */
+                status: "complete";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                } | null;
+              }
+            | {
+                /** @constant */
+                status: "requires_action";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                payment: {
+                  id: string;
+                  /** @description finish 3-D Secure with the processor's SDK (Stripe.js), then complete */
+                  clientSecret: string;
+                };
+              }
+            | {
+                /** @constant */
+                status: "pending";
+                subscription: {
+                  id: string;
+                  subject: string;
+                  plan: string;
+                  price: string;
+                  /** @enum {string} */
+                  status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+                  seats: number;
+                  coupon: string | null;
+                  couponPeriodsLeft: number | null;
+                  paymentMethod: string | null;
+                  trialEnd: string | null;
+                  /** Format: date-time */
+                  currentPeriodStart: string;
+                  /** Format: date-time */
+                  currentPeriodEnd: string;
+                  cancelAtPeriodEnd: boolean;
+                  canceledAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                invoice: {
+                  id: string;
+                  number: string;
+                  subscriptionId: string;
+                  subject: string;
+                  /** @enum {string} */
+                  kind: "period" | "proration";
+                  /** @enum {string} */
+                  status: "open" | "paid" | "void" | "uncollectible";
+                  currency: string;
+                  lines: {
+                    /** @enum {string} */
+                    kind: "base" | "usage" | "discount" | "proration";
+                    description: string;
+                    quantity: number;
+                    unitAmount: number;
+                    amount: number;
+                    fraction?: {
+                      seconds: number;
+                      periodSeconds: number;
+                    };
+                  }[];
+                  subtotal: number;
+                  discount: number;
+                  total: number;
+                  creditApplied: number | null;
+                  amountDue: number;
+                  attempts: number;
+                  nextAttemptAt: string | null;
+                  /** Format: date-time */
+                  periodStart: string;
+                  /** Format: date-time */
+                  periodEnd: string;
+                  paidAt: string | null;
+                  /** Format: date-time */
+                  createdAt: string;
+                };
+                payment: {
+                  id: string;
+                };
+              };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.change-preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A key unique in this environment, e.g. pro-monthly */
+          price?: string;
+          seats?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            currency: string;
+            lines: {
+              /** @enum {string} */
+              kind: "base" | "usage" | "discount" | "proration";
+              description: string;
+              quantity: number;
+              unitAmount: number;
+              amount: number;
+              fraction?: {
+                seconds: number;
+                periodSeconds: number;
+              };
+            }[];
+            /** @description invoiced now and collected: Ledger credit first, then the card */
+            amountDue: number;
+            /** @description granted to the end user's Ledger credit, drawn on the next invoices */
+            credit: number;
+            nextInvoice: {
+              /** Format: date-time */
+              periodStart: string;
+              /** Format: date-time */
+              periodEnd: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              subtotal: number;
+              discount: number;
+              total: number;
+            } | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A key unique in this environment, e.g. pro-monthly */
+          price?: string;
+          seats?: number;
+          /** @description Retrying with the same key and body returns the first result; a different body is E_CONFLICT */
+          idempotencyKey?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: {
+              id: string;
+              subject: string;
+              plan: string;
+              price: string;
+              /** @enum {string} */
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+              seats: number;
+              coupon: string | null;
+              couponPeriodsLeft: number | null;
+              paymentMethod: string | null;
+              trialEnd: string | null;
+              /** Format: date-time */
+              currentPeriodStart: string;
+              /** Format: date-time */
+              currentPeriodEnd: string;
+              cancelAtPeriodEnd: boolean;
+              canceledAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            };
+            invoice: {
+              id: string;
+              number: string;
+              subscriptionId: string;
+              subject: string;
+              /** @enum {string} */
+              kind: "period" | "proration";
+              /** @enum {string} */
+              status: "open" | "paid" | "void" | "uncollectible";
+              currency: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              subtotal: number;
+              discount: number;
+              total: number;
+              creditApplied: number | null;
+              amountDue: number;
+              attempts: number;
+              nextAttemptAt: string | null;
+              /** Format: date-time */
+              periodStart: string;
+              /** Format: date-time */
+              periodEnd: string;
+              paidAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            } | null;
+            proration: {
+              currency: string;
+              lines: {
+                /** @enum {string} */
+                kind: "base" | "usage" | "discount" | "proration";
+                description: string;
+                quantity: number;
+                unitAmount: number;
+                amount: number;
+                fraction?: {
+                  seconds: number;
+                  periodSeconds: number;
+                };
+              }[];
+              /** @description invoiced now and collected: Ledger credit first, then the card */
+              amountDue: number;
+              /** @description granted to the end user's Ledger credit, drawn on the next invoices */
+              credit: number;
+            } | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: {
+              id: string;
+              subject: string;
+              plan: string;
+              price: string;
+              /** @enum {string} */
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+              seats: number;
+              coupon: string | null;
+              couponPeriodsLeft: number | null;
+              paymentMethod: string | null;
+              trialEnd: string | null;
+              /** Format: date-time */
+              currentPeriodStart: string;
+              /** Format: date-time */
+              currentPeriodEnd: string;
+              cancelAtPeriodEnd: boolean;
+              canceledAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.me.resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: {
+              id: string;
+              subject: string;
+              plan: string;
+              price: string;
+              /** @enum {string} */
+              status: "trialing" | "active" | "past_due" | "canceled" | "incomplete";
+              seats: number;
+              coupon: string | null;
+              couponPeriodsLeft: number | null;
+              paymentMethod: string | null;
+              trialEnd: string | null;
+              /** Format: date-time */
+              currentPeriodStart: string;
+              /** Format: date-time */
+              currentPeriodEnd: string;
+              cancelAtPeriodEnd: boolean;
+              canceledAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "subscriptions.portal.link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The end user's id in this environment (the gateway's subject) */
+          subject: string;
+          /** Format: uri */
+          returnUrl: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
           };
         };
       };
