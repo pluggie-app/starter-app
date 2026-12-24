@@ -442,6 +442,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/collections": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List collections newest first; give a product to see the manual collections that hold it. */
+    get: operations["catalog.collections.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/collections/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a collection: its kind, and its product ids (manual) or its rule. */
+    get: operations["catalog.collections.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/collections/{key}/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The products of a collection. Manual: in display order, active ones unless `status` says otherwise. Rule: the filter is run now, newest first, with the rule's own status. */
+    get: operations["catalog.collections.products"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/kits/{ref}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A kit SKU's slots and their options; no slots when it is an ordinary SKU. */
+    get: operations["catalog.kits.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/kits/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check a shopper's picks against a kit's slots (each slot takes exactly `choose` of its options, once each) and return the component SKUs and quantities to reserve for `qty` kits. */
+    post: operations["catalog.kits.resolve"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2622,6 +2707,472 @@ export interface operations {
               amount: number;
               compareAt: number | null;
               taxInclusive: boolean;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.collections.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        product?: string;
+        kind?: "manual" | "rule";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              key: string;
+              name: {
+                [key: string]: string;
+              };
+              /** @enum {string} */
+              kind: "manual" | "rule";
+              products: string[];
+              rule: {
+                /** @description The product type's key */
+                type?: string;
+                /** @enum {string} */
+                kind?: "simple" | "variable" | "grouped" | "bundle";
+                /** @description Products visible on this channel */
+                channel?: string;
+                /** @description Category keys; any, with subtrees */
+                categories?: string[];
+                /** @description Taxonomy terms, each one required; tags are the `tags` taxonomy */
+                terms?: {
+                  taxonomy: string;
+                  term: string;
+                }[];
+                /** @description Tests on a product's attributes */
+                attributes?: (
+                  | {
+                      key: string;
+                      /** @constant */
+                      op: "eq";
+                      value: unknown;
+                    }
+                  | {
+                      key: string;
+                      /** @constant */
+                      op: "in";
+                      value: unknown[];
+                    }
+                  | {
+                      key: string;
+                      /** @enum {string} */
+                      op: "gt" | "gte" | "lt" | "lte";
+                      /** @description Compared with number-valued attributes only */
+                      value: number;
+                    }
+                )[];
+                /** @description Some active SKU of the product costs this much on the list, in minor units */
+                price?: {
+                  /** @description The price list the amounts come from */
+                  list: string;
+                  min?: number;
+                  max?: number;
+                };
+                /**
+                 * @description Which products the collection includes
+                 * @default active
+                 * @enum {string}
+                 */
+                status: "draft" | "active" | "archived";
+              } | null;
+              /** Format: date-time */
+              updatedAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.collections.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            key: string;
+            name: {
+              [key: string]: string;
+            };
+            /** @enum {string} */
+            kind: "manual" | "rule";
+            products: string[];
+            rule: {
+              /** @description The product type's key */
+              type?: string;
+              /** @enum {string} */
+              kind?: "simple" | "variable" | "grouped" | "bundle";
+              /** @description Products visible on this channel */
+              channel?: string;
+              /** @description Category keys; any, with subtrees */
+              categories?: string[];
+              /** @description Taxonomy terms, each one required; tags are the `tags` taxonomy */
+              terms?: {
+                taxonomy: string;
+                term: string;
+              }[];
+              /** @description Tests on a product's attributes */
+              attributes?: (
+                | {
+                    key: string;
+                    /** @constant */
+                    op: "eq";
+                    value: unknown;
+                  }
+                | {
+                    key: string;
+                    /** @constant */
+                    op: "in";
+                    value: unknown[];
+                  }
+                | {
+                    key: string;
+                    /** @enum {string} */
+                    op: "gt" | "gte" | "lt" | "lte";
+                    /** @description Compared with number-valued attributes only */
+                    value: number;
+                  }
+              )[];
+              /** @description Some active SKU of the product costs this much on the list, in minor units */
+              price?: {
+                /** @description The price list the amounts come from */
+                list: string;
+                min?: number;
+                max?: number;
+              };
+              /**
+               * @description Which products the collection includes
+               * @default active
+               * @enum {string}
+               */
+              status: "draft" | "active" | "archived";
+            } | null;
+            /** Format: date-time */
+            updatedAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.collections.products": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        status?: "draft" | "active" | "archived";
+      };
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              handle: string;
+              title: {
+                [key: string]: string;
+              };
+              /** @enum {string} */
+              status: "draft" | "active" | "archived";
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.kits.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        ref: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            sku: string;
+            skuId: string;
+            slots: {
+              key: string;
+              choose: number;
+              options: {
+                sku: string;
+                skuId: string;
+              }[];
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.kits.resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The kit SKU */
+          sku: string;
+          /** @description One entry per option the shopper chose, naming its slot */
+          picks: {
+            slot: string;
+            sku: string;
+          }[];
+          /**
+           * @description How many kits
+           * @default 1
+           */
+          qty?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            sku: string;
+            qty: number;
+            lines: {
+              sku: string;
+              qty: number;
             }[];
           };
         };
