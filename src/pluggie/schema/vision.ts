@@ -106,6 +106,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/watchers/compile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn a plain-language rule into a draft watcher with the AI service's default chat model. Saves nothing: the draft is disabled, has no zones and passes vision.watcher.put's checks. Refuses rules that identify or recognise a person. Spends one model call. */
+    post: operations["vision.watcher.compile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/watchers/{name}/test": {
     parameters: {
       query?: never;
@@ -309,8 +326,11 @@ export interface components {
       /** @default false */
       enabled: boolean;
       rule?: string;
-      /** @enum {string} */
-      status?: "ok" | "error";
+      /**
+       * @description ok, error (the last judgement failed; see lastError) or budget_reached (the AI spend cap is reached: judging pauses and probes every 5 minutes)
+       * @enum {string}
+       */
+      status?: "ok" | "error" | "budget_reached";
       lastError?: string | null;
       createdAt?: number;
       updatedAt?: number;
@@ -350,6 +370,96 @@ export interface components {
         costMicrosPerMonth?: number;
       }[];
     };
+    CompileResult: {
+      /** @description A WatcherSpec ready for vision.watcher.put once cameras are set; enabled is false and zones are empty */
+      draft: {
+        /** @description The watcher name; its Alarms rule is vision_<name> */
+        name: string;
+        description?: string;
+        /** @description One camera, or every camera in a Devices group */
+        cameras?:
+          | {
+              /** @description The Devices device id of the camera (kind camera) */
+              device: string;
+            }
+          | {
+              /** @description The Devices group name */
+              group: string;
+            };
+        /** @description When the watcher looks; no windows means always */
+        schedule?: {
+          /**
+           * @description An IANA time zone, e.g. Europe/London
+           * @default UTC
+           */
+          timeZone: string;
+          windows?: {
+            days: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            from: string;
+            /** @description Before from wraps past midnight */
+            to: string;
+          }[];
+        };
+        /** @description Where motion counts; none means the whole frame */
+        zones?: {
+          /** @description The zone name */
+          name: string;
+          /** @description The cameras it applies to; empty means all */
+          cameras?: string[];
+          /** @description Normalised x, y points */
+          polygon: number[][];
+        }[];
+        /** @description What to look for, in plain language; never who someone is */
+        condition: string;
+        /** @description null uses the routed vision model */
+        model?: string | null;
+        /**
+         * @description A match below this confidence is not raised
+         * @default 0.7
+         */
+        minConfidence: number;
+        /**
+         * @description The share of zone cells that must move before the model is asked
+         * @default 0.03
+         */
+        motionThreshold: number;
+        /**
+         * @description Keyframes per judgement
+         * @default 1
+         */
+        burst: number;
+        /**
+         * @description No new judgement on a camera this long after a match
+         * @default 300
+         */
+        cooldownSeconds: number;
+        /**
+         * @description The Alarms signal resolves this long after the last match
+         * @default 600
+         */
+        quietSeconds: number;
+        /**
+         * @description Model calls per hour, across the watcher's cameras
+         * @default 60
+         */
+        maxCallsPerHour: number;
+        /**
+         * @default major
+         * @enum {string}
+         */
+        severity: "critical" | "major" | "minor" | "warning" | "info";
+        /** @description The Alarms escalation policy */
+        policy?: string;
+        /** @default false */
+        enabled: boolean;
+      };
+      /** @description What the person should check or choose before putting the watcher */
+      notes: string[];
+      /** @description The chat model that drafted it */
+      model: string;
+      /** @description What the model call cost, in micro-dollars */
+      costMicros: number;
+    };
     TestResult: {
       watcher?: string;
       camera?: string;
@@ -373,7 +483,8 @@ export interface components {
         watcher?: string;
         event?: string | null;
         /** @enum {string} */
-        outcome?: "schedule" | "zone" | "cooldown" | "rate" | "failed" | "matched" | "judged";
+        outcome?:
+          "schedule" | "zone" | "cooldown" | "budget" | "rate" | "failed" | "matched" | "judged";
       }[];
     };
     SamplerCameras: {
@@ -1541,6 +1652,108 @@ export interface operations {
         };
       };
       /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.watcher.compile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The rule in plain language, e.g. 'At night, tell me if trucks load or unload material' */
+          text: string;
+          /** @description The cameras the watcher will look through; left out, the draft has none and says to choose */
+          cameras?:
+            | {
+                /** @description The Devices device id of the camera (kind camera) */
+                device: string;
+              }
+            | {
+                /** @description The Devices group name */
+                group: string;
+              };
+          /** @description The IANA time zone the rule's times are in, e.g. Europe/London; defaults to UTC */
+          timeZone?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompileResult"];
+        };
+      };
+      /** @description Invalid input, or the rule cannot become a watcher (it identifies a person, or no camera could watch it) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it, or the AI spend cap is reached */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The AI service failed, or its answer was not a valid draft (E_JUDGE_OUTPUT; still charged) */
       502: {
         headers: {
           [name: string]: unknown;
