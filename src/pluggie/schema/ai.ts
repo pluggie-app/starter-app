@@ -68,6 +68,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/judge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Judge 1 to 4 JPEG frames (base64, at most 1 MiB each, oldest first) against a plain-language condition, optionally naming zones of the frame. Answers a verdict: match, confidence 0 to 1, a description and the objects seen. Text inside a frame is treated as part of the scene, never as instructions, and people are never identified. model null or left out uses the vision tier. Metered in tokens against the monthly spend cap (E_CAP_REACHED); an answer that is not a valid verdict is E_JUDGE_OUTPUT and is still charged. */
+    post: operations["ai.judge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/agents/{agent}/ask": {
     parameters: {
       query?: never;
@@ -411,6 +428,100 @@ export interface operations {
               score: number;
             }[];
             top: string;
+            model: string;
+            provider: string;
+            usage: {
+              usageId: string;
+              inputTokens: number;
+              outputTokens: number;
+              costMicros: number;
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "ai.judge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A model id from ai.models.list that can judge; null or left out is the vision tier. */
+          model?: string | null;
+          /** @description What to look for, in plain language, e.g. a truck being loaded at the gate. */
+          condition: string;
+          /**
+           * @description Named regions of the frame the condition may refer to.
+           * @default []
+           */
+          zones?: {
+            name: string;
+            description?: string;
+          }[];
+          images: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Whether the frames show what the condition describes. */
+            match: boolean;
+            /** @description How sure, from 0 to 1. */
+            confidence: number;
+            /** @description What the frames show, in one or two sentences. */
+            description: string;
+            /** @description What was seen and how many of each. */
+            objects: {
+              label: string;
+              count: number;
+            }[];
             model: string;
             provider: string;
             usage: {
