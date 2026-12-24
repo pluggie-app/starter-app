@@ -16,6 +16,7 @@ import type { paths as MediaPaths } from "./schema/media";
 import type { paths as ModerationPaths } from "./schema/moderation";
 import type { paths as NotifyPaths } from "./schema/notify";
 import type { paths as PaymentsPaths } from "./schema/payments";
+import type { paths as ReportsPaths } from "./schema/reports";
 import type { paths as ScalePaths } from "./schema/scale";
 import type { paths as SchedulingPaths } from "./schema/scheduling";
 import type { paths as SearchPaths } from "./schema/search";
@@ -41,6 +42,7 @@ export const SERVICES = [
   "moderation",
   "notify",
   "payments",
+  "reports",
   "scale",
   "scheduling",
   "search",
@@ -67,6 +69,7 @@ export interface ServiceClients {
   moderation: Client<ModerationPaths>;
   notify: Client<NotifyPaths>;
   payments: Client<PaymentsPaths>;
+  reports: Client<ReportsPaths>;
   scale: Client<ScalePaths>;
   scheduling: Client<SchedulingPaths>;
   search: Client<SearchPaths>;
@@ -95,6 +98,7 @@ export function serviceClients(
     moderation: make<ModerationPaths>("/api/v1/_svc/moderation"),
     notify: make<NotifyPaths>("/api/v1/_svc/notify"),
     payments: make<PaymentsPaths>("/api/v1/_svc/payments"),
+    reports: make<ReportsPaths>("/api/v1/_svc/reports"),
     scale: make<ScalePaths>("/api/v1/_svc/scale"),
     scheduling: make<SchedulingPaths>("/api/v1/_svc/scheduling"),
     search: make<SearchPaths>("/api/v1/_svc/search"),
