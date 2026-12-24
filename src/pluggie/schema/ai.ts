@@ -77,7 +77,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Ask an agent a question. It reads its index as the end user (X-User-Token; with none, public sources only) and answers from those sources with numbered citations. When nothing the asker may read matches, it returns the agent's notFoundAnswer with no model call and no charge (model, provider and usage null). Metered in tokens otherwise. */
+    /** Ask an agent a question. It answers with its published version (E_CONFLICT before the first publish); a management caller may pass version "draft" to try the draft. It reads its index as the end user (X-User-Token; with none, public sources only) and answers from those sources with numbered citations. When nothing the asker may read matches, it returns the agent's notFoundAnswer with no model call and no charge (model, provider and usage null). Metered in tokens otherwise. Every turn leaves a trace (ai.agents.traces.get with the returned traceId). */
     post: operations["ai.agents.ask"];
     delete?: never;
     options?: never;
@@ -445,6 +445,11 @@ export interface operations {
       content: {
         "application/json": {
           question: string;
+          /**
+           * @default published
+           * @enum {string}
+           */
+          version?: "published" | "draft";
         };
       };
     };
@@ -472,6 +477,11 @@ export interface operations {
               outputTokens: number;
               costMicros: number;
             } | null;
+            traceId: string;
+            /** @description The published version that answered; null for the draft. */
+            version: number | null;
+            /** @enum {string} */
+            versionKind: "published" | "draft";
           };
         };
       };
