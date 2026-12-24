@@ -62,7 +62,7 @@ export interface paths {
     };
     /** One escalation policy. */
     get: operations["alarms.policy.get"];
-    /** Create or replace an escalation policy: up to 10 Notify steps, each sent a set time after the alarm fires until it is acknowledged or resolved. */
+    /** Create or replace an escalation policy: up to 10 Notify steps, each sent a set time after the alarm fires until it is acknowledged or resolved, and an optional notice to the people paged when it resolves. */
     put: operations["alarms.policy.put"];
     post?: never;
     /** Delete an escalation policy no rule names. */
@@ -333,6 +333,25 @@ export interface components {
       createdAt: number;
       /** @description Unix milliseconds */
       updatedAt: number;
+      /** @description Sent once to each person the alarm paged, when it resolves by hand or on its own; channels default to each step's */
+      resolved?: {
+        /** @description The Notify template key */
+        template: string;
+        channels?: ("email" | "in_app" | "sms" | "push" | "whatsapp")[];
+        /** @description The string variables the template declares; by default all of them, link only on an alarm that has one */
+        variables?: (
+          | "alarm"
+          | "rule"
+          | "device"
+          | "severity"
+          | "status"
+          | "value"
+          | "message"
+          | "step"
+          | "link"
+          | "resolution"
+        )[];
+      };
     };
     PolicyList: {
       items: components["schemas"]["Policy"][];
@@ -380,6 +399,8 @@ export interface components {
       actionAt?: number | null;
       /** @description Why the rule's action failed, if it did (a failed desired-state patch is retried every 60 s while the alarm is open) */
       actionError?: string | null;
+      /** @description Unix milliseconds: when the people the alarm paged were told it resolved */
+      resolvedNotifiedAt?: number | null;
       /** @description Unix milliseconds */
       updatedAt: number;
     };
@@ -967,6 +988,25 @@ export interface operations {
               | "link"
             )[];
           }[];
+          /** @description Sent once to each person the alarm paged, when it resolves by hand or on its own; channels default to each step's */
+          resolved?: {
+            /** @description The Notify template key */
+            template: string;
+            channels?: ("email" | "in_app" | "sms" | "push" | "whatsapp")[];
+            /** @description The string variables the template declares; by default all of them, link only on an alarm that has one */
+            variables?: (
+              | "alarm"
+              | "rule"
+              | "device"
+              | "severity"
+              | "status"
+              | "value"
+              | "message"
+              | "step"
+              | "link"
+              | "resolution"
+            )[];
+          };
         };
       };
     };
