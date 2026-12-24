@@ -77,8 +77,25 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Ask an agent a question. It answers with its published version (E_CONFLICT before the first publish); a management caller may pass version "draft" to try the draft. It reads its index as the end user (X-User-Token; with none, public sources only) and answers from those sources with numbered citations. When nothing the asker may read matches, it returns the agent's notFoundAnswer with no model call and no charge (model, provider and usage null). Metered in tokens otherwise. Every turn leaves a trace (ai.agents.traces.get with the returned traceId). */
+    /** Ask an agent a question. It answers with its published version (E_CONFLICT before the first publish); a management caller may pass version "draft" to try the draft. It reads its index as the end user (X-User-Token; with none, public sources only) and answers from those sources with numbered citations. When nothing the asker may read matches, an agent without tools returns its notFoundAnswer with no model call and no charge (model, provider and usage null). Metered in tokens otherwise. An agent with tools may call them as the asker: read operations run at once, while a change or destructive operation and every client function stop the turn with pending calls, to confirm or run and pass to ai.agents.resume. Every turn leaves a trace (ai.agents.traces.get with the returned traceId). */
     post: operations["ai.agents.ask"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/agents/{agent}/turns/{turn}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Carry on a turn ai.agents.ask (or an earlier resume) left pending. Answer each pending call exactly once: approved false declines it; an approved client function needs its output; an approved platform operation runs now as you, with your permissions checked again, using the arguments the model gave (no output). Only the asker who paused the turn may resume it, once, within 15 minutes. Metered in tokens; it may pause again. */
+    post: operations["ai.agents.resume"];
     delete?: never;
     options?: never;
     head?: never;
@@ -461,6 +478,7 @@ export interface operations {
         };
         content: {
           "application/json": {
+            /** @description Empty while the turn is pending. */
             answer: string;
             grounded: boolean;
             citations: {
@@ -482,6 +500,132 @@ export interface operations {
             version: number | null;
             /** @enum {string} */
             versionKind: "published" | "draft";
+            /** @description The calls the turn stopped for: confirm or run each, then ai.agents.resume with the turn id. Null once it answered. */
+            pending: {
+              turn: string;
+              /** Format: date-time */
+              expiresAt: string;
+              calls: {
+                callId: string;
+                name: string;
+                /** @enum {string} */
+                kind: "platform" | "function";
+                op: string | null;
+                effect: ("change" | "destructive") | null;
+                arguments: {
+                  [key: string]: unknown;
+                };
+              }[];
+            } | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "ai.agents.resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        agent: string;
+        turn: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          results: {
+            callId: string;
+            approved: boolean;
+            output?: unknown;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description Empty while the turn is pending. */
+            answer: string;
+            grounded: boolean;
+            citations: {
+              n: number;
+              ref: string;
+              title: string;
+              snippet: string;
+            }[];
+            model: string | null;
+            provider: string | null;
+            usage: {
+              usageId: string;
+              inputTokens: number;
+              outputTokens: number;
+              costMicros: number;
+            } | null;
+            traceId: string;
+            /** @description The published version that answered; null for the draft. */
+            version: number | null;
+            /** @enum {string} */
+            versionKind: "published" | "draft";
+            /** @description The calls the turn stopped for: confirm or run each, then ai.agents.resume with the turn id. Null once it answered. */
+            pending: {
+              turn: string;
+              /** Format: date-time */
+              expiresAt: string;
+              calls: {
+                callId: string;
+                name: string;
+                /** @enum {string} */
+                kind: "platform" | "function";
+                op: string | null;
+                effect: ("change" | "destructive") | null;
+                arguments: {
+                  [key: string]: unknown;
+                };
+              }[];
+            } | null;
           };
         };
       };
