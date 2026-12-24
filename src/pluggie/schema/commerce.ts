@@ -306,6 +306,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/carts/{id}/codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put a discount code on a cart. The cart must meet the discount's conditions now (E_DISCOUNT_INELIGIBLE names the one it misses) and the code must have a redemption left (E_DISCOUNT_EXHAUSTED). */
+    post: operations["commerce.carts.applyCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/carts/{id}/codes/{code}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a discount code off a cart. */
+    post: operations["commerce.carts.removeCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -332,6 +366,12 @@ export interface components {
         compareAt?: number;
         taxInclusive: boolean;
         lineTotal: number;
+        /** @description What each discount took off this line */
+        appliedDiscounts?: {
+          discountId: string;
+          code?: string;
+          amount: number;
+        }[];
       }[];
       totals: {
         subtotal: number;
@@ -346,6 +386,8 @@ export interface components {
       updatedAt: number;
       /** @description Only from create, only for a guest cart */
       token?: string;
+      /** @description Discount codes applied, as typed */
+      codes?: string[];
     };
     Order: {
       id: string;
@@ -379,6 +421,12 @@ export interface components {
         options: {
           [key: string]: string;
         };
+        /** @description What each discount took off this line */
+        appliedDiscounts?: {
+          discountId: string;
+          code?: string;
+          amount: number;
+        }[];
       }[];
       totals: {
         subtotal: number;
@@ -420,6 +468,8 @@ export interface components {
       canceledAt?: number | null;
       fulfilments?: components["schemas"]["Fulfilment"][];
       returns?: components["schemas"]["Return"][];
+      /** @description Discount codes applied, as typed */
+      codes?: string[];
     };
     Address: {
       name: string;
@@ -486,6 +536,138 @@ export interface components {
         level: string;
         qty: number;
       }[];
+    };
+    Discount: {
+      id: string;
+      title: string;
+      /** @description Applies without a code; false by default */
+      automatic: boolean;
+      /** @description Lower runs first; 0 by default */
+      priority: number;
+      /** @description Stacks with other combinable discounts; an exclusive one applies alone */
+      combinable: boolean;
+      /** @description Every condition set must hold */
+      conditions: {
+        /** @description Minor units per ISO 4217 currency code, e.g. {"USD": 500} */
+        minSubtotal?: {
+          [key: string]: number;
+        };
+        minQty?: number;
+        /** @description Lines matched by SKU, product or taxonomy term; empty matches every line */
+        items?: {
+          /** @description SKU codes or ids */
+          skus?: string[];
+          /** @description Product ids */
+          products?: string[];
+          /** @description Term keys per taxonomy key, e.g. {"category": ["apparel"]} */
+          terms?: {
+            [key: string]: string[];
+          };
+        };
+        customerGroups?: string[];
+        /** @description A signed-in user with no order yet */
+        firstOrder?: boolean;
+        channels?: string[];
+        currencies?: string[];
+        /** @description A Subscriptions feature key */
+        entitlement?: string;
+      };
+      /** @description What the discount takes off */
+      action:
+        | {
+            /** @constant */
+            type: "percent";
+            /** @description Basis points: 1000 is 10%, 10000 is free */
+            bps: number;
+            /**
+             * @description lines needs conditions.items
+             * @enum {string}
+             */
+            appliesTo: "order" | "lines" | "shipping";
+          }
+        | {
+            /** @constant */
+            type: "fixed";
+            /** @description Minor units per ISO 4217 currency code, e.g. {"USD": 500} */
+            amount: {
+              [key: string]: number;
+            };
+            /**
+             * @description lines needs conditions.items
+             * @enum {string}
+             */
+            appliesTo: "order" | "lines" | "shipping";
+          }
+        | {
+            /** @constant */
+            type: "buyXGetY";
+            /** @description Lines matched by SKU, product or taxonomy term; empty matches every line */
+            buy: {
+              /** @description SKU codes or ids */
+              skus?: string[];
+              /** @description Product ids */
+              products?: string[];
+              /** @description Term keys per taxonomy key, e.g. {"category": ["apparel"]} */
+              terms?: {
+                [key: string]: string[];
+              };
+            };
+            buyQty: number;
+            /** @description Lines matched by SKU, product or taxonomy term; empty matches every line */
+            get: {
+              /** @description SKU codes or ids */
+              skus?: string[];
+              /** @description Product ids */
+              products?: string[];
+              /** @description Term keys per taxonomy key, e.g. {"category": ["apparel"]} */
+              terms?: {
+                [key: string]: string[];
+              };
+            };
+            getQty: number;
+            /** @description Basis points: 1000 is 10%, 10000 is free */
+            bps: number;
+          }
+        | {
+            /** @constant */
+            type: "tiered";
+            tiers: {
+              /** @description Minor units per ISO 4217 currency code, e.g. {"USD": 500} */
+              spend: {
+                [key: string]: number;
+              };
+              /** @description Minor units per ISO 4217 currency code, e.g. {"USD": 500} */
+              off: {
+                [key: string]: number;
+              };
+            }[];
+          };
+      /** @description Redemptions allowed: in all, per signed-in user, per email */
+      limits: {
+        total?: number;
+        perSubject?: number;
+        perEmail?: number;
+      };
+      /** @description Epoch milliseconds */
+      startsAt?: number;
+      /** @description Epoch milliseconds, after startsAt */
+      endsAt?: number;
+      /** @enum {string} */
+      status: "active" | "archived";
+      version: number;
+      createdAt: number;
+      updatedAt: number;
+      /** @description The code given at create, on its answer only */
+      code?: string;
+    };
+    DiscountCode: {
+      code: string;
+      discountId: string;
+      /** @description Redemptions across all shoppers; 1 for a generated code, null for no cap */
+      maxUses: number | null;
+      /** @description The generation batch it came from */
+      batch: string | null;
+      createdAt: number;
     };
   };
   responses: never;
@@ -2284,6 +2466,211 @@ export interface operations {
       };
       /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.carts.applyCode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A guest cart's token, from create; not needed for a signed-in user's own cart */
+          token?: string;
+          /** @description Case-insensitive */
+          code: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The cart */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Cart"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such cart or code */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The code has no redemption left (E_DISCOUNT_EXHAUSTED), or the cart changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The cart misses one of the discount's conditions (E_DISCOUNT_INELIGIBLE) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.carts.removeCode": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest cart's token, from create; not needed for a signed-in user's own cart */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The cart */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Cart"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such cart or code */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The code has no redemption left (E_DISCOUNT_EXHAUSTED), or the cart changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The cart misses one of the discount's conditions (E_DISCOUNT_INELIGIBLE) */
+      422: {
         headers: {
           [name: string]: unknown;
         };
