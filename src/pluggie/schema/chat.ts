@@ -7,11 +7,28 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** A user's conversations with their unread counts, most recent activity first; the operator sees every one. */
+    /** A user's inbox: pinned conversations first, then the rest by latest activity, with unread counts and their own state (me). Archived ones only with archived=true. The operator sees every conversation. */
     get: operations["chat.conversations.list"];
     put?: never;
     /** Start a direct (exactly two people) or group conversation. A direct pair, or a ref such as order:123, gets the same conversation back (created: false). */
     post: operations["chat.conversations.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** For a device catching up: the user's conversations that changed after the cursor, each with its rev; then chat.messages.changes per conversation. Keep nextCursor; more means call again now. Leaving a conversation does not show here. */
+    get: operations["chat.sync"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -87,6 +104,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/conversations/{conversationId}/state": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** The acting user's own archive, pin (at most 5 conversations) and mute until a time; what is left out stays. */
+    patch: operations["chat.members.state"];
+    trace?: never;
+  };
   "/conversations/{conversationId}/messages": {
     parameters: {
       query?: never;
@@ -94,10 +128,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** A conversation's messages, newest first; page back with nextBeforeSeq. Deleted and hidden ones stay as tombstones. */
+    /** A conversation's messages with their reactions, newest first; page back with nextBeforeSeq. Deleted and hidden ones stay as tombstones; ones the user hid for themselves are left out. */
     get: operations["chat.messages.list"];
     put?: never;
-    /** Post a message, with Media asset ids as attachments. The operator posts system messages (no sender). Same idempotencyKey, same message (created: false). */
+    /** Post a message: text, Media asset ids as attachments, or a voice note (a Media audio asset). The operator posts system messages (no sender). Same idempotencyKey, same message (created: false). */
     post: operations["chat.messages.post"];
     delete?: never;
     options?: never;
@@ -105,7 +139,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/messages/{id}": {
+  "/conversations/{conversationId}/changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Messages new or changed (edited, deleted, moderated, reacted to) after sinceRev, oldest change first, and the ones the user hid. Store rev as the next sinceRev; more means call again now. */
+    get: operations["chat.messages.changes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/messages/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Full-text search of the visible messages in the acting user's conversations, or in one of them, newest first. */
+    get: operations["chat.messages.search"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/messages/{messageId}": {
     parameters: {
       query?: never;
       header?: never;
@@ -121,6 +189,92 @@ export interface paths {
     head?: never;
     /** Change the body of your own message within the edit window. Moderation reviews it again. */
     patch: operations["chat.messages.edit"];
+    trace?: never;
+  };
+  "/conversations/{conversationId}/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Delete for me: the messages leave the acting user's own lists and devices; everyone else still sees them. */
+    post: operations["chat.messages.hide"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/messages/{messageId}/reactions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** React to a visible message with one emoji. A message holds at most 20 different emoji; adding one twice is a no-op (added: false). */
+    post: operations["chat.reactions.add"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/messages/{messageId}/reactions/{emoji}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Take back the acting user's emoji on a message. */
+    delete: operations["chat.reactions.remove"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/pins/{messageId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Pin a visible message: group owners and the operator, or either person in a direct conversation. At most 10 per conversation. */
+    put: operations["chat.pins.add"];
+    post?: never;
+    /** Unpin a message; the same people who pin. */
+    delete: operations["chat.pins.remove"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/pins": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A conversation's pinned visible messages, latest pin first. */
+    get: operations["chat.pins.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/conversations/{conversationId}/read": {
@@ -140,6 +294,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/conversations/{conversationId}/delivered": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The acting user's device has the messages up to seq. It never moves back; members see the receipt. Reading also counts as delivered. */
+    post: operations["chat.delivered"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/conversations/{conversationId}/receipts": {
     parameters: {
       query?: never;
@@ -147,7 +318,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Each member's read position in a conversation. */
+    /** Each member's read and delivered positions in a conversation. */
     get: operations["chat.receipts.list"];
     put?: never;
     post?: never;
@@ -235,6 +406,7 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        archived?: boolean | ("true" | "false");
         userId?: string;
       };
       header?: never;
@@ -260,11 +432,26 @@ export interface operations {
                 [key: string]: unknown;
               };
               lastSeq: number;
+              rev: number;
+              /** @enum {string} */
+              status: "open" | "frozen";
+              e2ee: boolean;
+              templateKey: string;
               /** Format: date-time */
               activityAt: string;
               /** Format: date-time */
               createdAt: string;
               unread: number | null;
+              me: {
+                /** @enum {string} */
+                role: "owner" | "member";
+                lastReadSeq: number;
+                lastDeliveredSeq: number;
+                archived: boolean;
+                pinned: boolean;
+                muted: boolean;
+                mutedUntil: string | null;
+              } | null;
             }[];
             nextCursor: string | null;
           };
@@ -351,6 +538,11 @@ export interface operations {
                 [key: string]: unknown;
               };
               lastSeq: number;
+              rev: number;
+              /** @enum {string} */
+              status: "open" | "frozen";
+              e2ee: boolean;
+              templateKey: string;
               /** Format: date-time */
               activityAt: string;
               /** Format: date-time */
@@ -360,12 +552,107 @@ export interface operations {
                 /** @enum {string} */
                 role: "owner" | "member";
                 lastReadSeq: number;
+                lastDeliveredSeq: number;
                 muted: boolean;
                 /** Format: date-time */
                 joinedAt: string;
               }[];
             };
             created: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.sync": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        userId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              /** @enum {string} */
+              kind: "direct" | "group";
+              title: string | null;
+              ref: string | null;
+              metadata: {
+                [key: string]: unknown;
+              };
+              lastSeq: number;
+              rev: number;
+              /** @enum {string} */
+              status: "open" | "frozen";
+              e2ee: boolean;
+              templateKey: string;
+              /** Format: date-time */
+              activityAt: string;
+              /** Format: date-time */
+              createdAt: string;
+              unread: number | null;
+              me: {
+                /** @enum {string} */
+                role: "owner" | "member";
+                lastReadSeq: number;
+                lastDeliveredSeq: number;
+                archived: boolean;
+                pinned: boolean;
+                muted: boolean;
+                mutedUntil: string | null;
+              } | null;
+            }[];
+            nextCursor: string;
+            more: boolean;
           };
         };
       };
@@ -436,6 +723,11 @@ export interface operations {
               [key: string]: unknown;
             };
             lastSeq: number;
+            rev: number;
+            /** @enum {string} */
+            status: "open" | "frozen";
+            e2ee: boolean;
+            templateKey: string;
             /** Format: date-time */
             activityAt: string;
             /** Format: date-time */
@@ -445,6 +737,7 @@ export interface operations {
               /** @enum {string} */
               role: "owner" | "member";
               lastReadSeq: number;
+              lastDeliveredSeq: number;
               muted: boolean;
               /** Format: date-time */
               joinedAt: string;
@@ -528,6 +821,11 @@ export interface operations {
               [key: string]: unknown;
             };
             lastSeq: number;
+            rev: number;
+            /** @enum {string} */
+            status: "open" | "frozen";
+            e2ee: boolean;
+            templateKey: string;
             /** Format: date-time */
             activityAt: string;
             /** Format: date-time */
@@ -537,6 +835,7 @@ export interface operations {
               /** @enum {string} */
               role: "owner" | "member";
               lastReadSeq: number;
+              lastDeliveredSeq: number;
               muted: boolean;
               /** Format: date-time */
               joinedAt: string;
@@ -617,6 +916,11 @@ export interface operations {
               [key: string]: unknown;
             };
             lastSeq: number;
+            rev: number;
+            /** @enum {string} */
+            status: "open" | "frozen";
+            e2ee: boolean;
+            templateKey: string;
             /** Format: date-time */
             activityAt: string;
             /** Format: date-time */
@@ -626,6 +930,7 @@ export interface operations {
               /** @enum {string} */
               role: "owner" | "member";
               lastReadSeq: number;
+              lastDeliveredSeq: number;
               muted: boolean;
               /** Format: date-time */
               joinedAt: string;
@@ -802,6 +1107,85 @@ export interface operations {
       };
     };
   };
+  "chat.members.state": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          archived?: boolean;
+          /** @description Pinned conversations lead the inbox; at most 5. */
+          pinned?: boolean;
+          /** @description No offline notifications until then; null unmutes. */
+          mutedUntil?: string | null;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            role: "owner" | "member";
+            lastReadSeq: number;
+            lastDeliveredSeq: number;
+            archived: boolean;
+            pinned: boolean;
+            muted: boolean;
+            mutedUntil: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   "chat.messages.list": {
     parameters: {
       query?: {
@@ -828,10 +1212,15 @@ export interface operations {
               id: string;
               conversationId: string;
               seq: number;
+              rev: number;
+              /** @enum {string} */
+              type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
               attachmentIds: string[];
               replyTo: string | null;
+              durationMs: number | null;
+              waveform: number[] | null;
               /** @enum {string} */
               status: "visible" | "pending" | "hidden" | "deleted";
               verdict: ("allow" | "flag" | "remove") | null;
@@ -839,6 +1228,11 @@ export interface operations {
               editedAt: string | null;
               /** Format: date-time */
               createdAt: string;
+              reactions?: {
+                emoji: string;
+                count: number;
+                mine: boolean;
+              }[];
             }[];
             nextBeforeSeq: number | null;
           };
@@ -894,9 +1288,16 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          body: string;
+          /** @description The text; may be left out for a voice note or attachments. */
+          body?: string;
           /** @default [] */
           attachmentIds?: string[];
+          /** @description A voice note: a Media audio asset with its length and waveform. Goes without attachments. */
+          voice?: {
+            assetId: string;
+            durationMs: number;
+            waveform: number[];
+          };
           replyTo?: string;
           idempotencyKey?: string;
           /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
@@ -916,10 +1317,15 @@ export interface operations {
               id: string;
               conversationId: string;
               seq: number;
+              rev: number;
+              /** @enum {string} */
+              type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
               attachmentIds: string[];
               replyTo: string | null;
+              durationMs: number | null;
+              waveform: number[] | null;
               /** @enum {string} */
               status: "visible" | "pending" | "hidden" | "deleted";
               verdict: ("allow" | "flag" | "remove") | null;
@@ -927,8 +1333,195 @@ export interface operations {
               editedAt: string | null;
               /** Format: date-time */
               createdAt: string;
+              reactions?: {
+                emoji: string;
+                count: number;
+                mine: boolean;
+              }[];
             };
             created: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.messages.changes": {
+    parameters: {
+      query: {
+        sinceRev: number;
+        limit?: number;
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              conversationId: string;
+              seq: number;
+              rev: number;
+              /** @enum {string} */
+              type: "text" | "media" | "voice" | "system" | "encrypted";
+              senderId: string | null;
+              body: string;
+              attachmentIds: string[];
+              replyTo: string | null;
+              durationMs: number | null;
+              waveform: number[] | null;
+              /** @enum {string} */
+              status: "visible" | "pending" | "hidden" | "deleted";
+              verdict: ("allow" | "flag" | "remove") | null;
+              caseId: string | null;
+              editedAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+              reactions?: {
+                emoji: string;
+                count: number;
+                mine: boolean;
+              }[];
+            }[];
+            hidden: string[];
+            rev: number;
+            more: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.messages.search": {
+    parameters: {
+      query: {
+        query: string;
+        conversationId?: string;
+        limit?: number;
+        cursor?: string;
+        userId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              conversationId: string;
+              seq: number;
+              rev: number;
+              /** @enum {string} */
+              type: "text" | "media" | "voice" | "system" | "encrypted";
+              senderId: string | null;
+              body: string;
+              attachmentIds: string[];
+              replyTo: string | null;
+              durationMs: number | null;
+              waveform: number[] | null;
+              /** @enum {string} */
+              status: "visible" | "pending" | "hidden" | "deleted";
+              verdict: ("allow" | "flag" | "remove") | null;
+              caseId: string | null;
+              editedAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+              reactions?: {
+                emoji: string;
+                count: number;
+                mine: boolean;
+              }[];
+            }[];
+            nextCursor: string | null;
           };
         };
       };
@@ -977,7 +1570,8 @@ export interface operations {
       };
       header?: never;
       path: {
-        id: string;
+        conversationId: string;
+        messageId: string;
       };
       cookie?: never;
     };
@@ -993,10 +1587,15 @@ export interface operations {
             id: string;
             conversationId: string;
             seq: number;
+            rev: number;
+            /** @enum {string} */
+            type: "text" | "media" | "voice" | "system" | "encrypted";
             senderId: string | null;
             body: string;
             attachmentIds: string[];
             replyTo: string | null;
+            durationMs: number | null;
+            waveform: number[] | null;
             /** @enum {string} */
             status: "visible" | "pending" | "hidden" | "deleted";
             verdict: ("allow" | "flag" | "remove") | null;
@@ -1004,6 +1603,11 @@ export interface operations {
             editedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            reactions?: {
+              emoji: string;
+              count: number;
+              mine: boolean;
+            }[];
           };
         };
       };
@@ -1050,7 +1654,8 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
-        id: string;
+        conversationId: string;
+        messageId: string;
       };
       cookie?: never;
     };
@@ -1074,10 +1679,15 @@ export interface operations {
             id: string;
             conversationId: string;
             seq: number;
+            rev: number;
+            /** @enum {string} */
+            type: "text" | "media" | "voice" | "system" | "encrypted";
             senderId: string | null;
             body: string;
             attachmentIds: string[];
             replyTo: string | null;
+            durationMs: number | null;
+            waveform: number[] | null;
             /** @enum {string} */
             status: "visible" | "pending" | "hidden" | "deleted";
             verdict: ("allow" | "flag" | "remove") | null;
@@ -1085,6 +1695,435 @@ export interface operations {
             editedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            reactions?: {
+              emoji: string;
+              count: number;
+              mine: boolean;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.messages.hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          messageIds: string[];
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            hidden: string[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.reactions.add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          emoji: string;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            added: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.reactions.remove": {
+    parameters: {
+      query?: {
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+        emoji: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            removed: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.pins.add": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            pinned: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.pins.remove": {
+    parameters: {
+      query?: {
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            removed: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.pins.list": {
+    parameters: {
+      query?: {
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              message: {
+                id: string;
+                conversationId: string;
+                seq: number;
+                rev: number;
+                /** @enum {string} */
+                type: "text" | "media" | "voice" | "system" | "encrypted";
+                senderId: string | null;
+                body: string;
+                attachmentIds: string[];
+                replyTo: string | null;
+                durationMs: number | null;
+                waveform: number[] | null;
+                /** @enum {string} */
+                status: "visible" | "pending" | "hidden" | "deleted";
+                verdict: ("allow" | "flag" | "remove") | null;
+                caseId: string | null;
+                editedAt: string | null;
+                /** Format: date-time */
+                createdAt: string;
+                reactions?: {
+                  emoji: string;
+                  count: number;
+                  mine: boolean;
+                }[];
+              };
+              pinnedBy: string | null;
+              /** Format: date-time */
+              pinnedAt: string;
+            }[];
           };
         };
       };
@@ -1194,6 +2233,74 @@ export interface operations {
       };
     };
   };
+  "chat.delivered": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          seq: number;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            lastDeliveredSeq: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   "chat.receipts.list": {
     parameters: {
       query?: {
@@ -1217,6 +2324,7 @@ export interface operations {
             items: {
               userId: string;
               lastReadSeq: number;
+              lastDeliveredSeq: number;
             }[];
           };
         };
