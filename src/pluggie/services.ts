@@ -22,6 +22,7 @@ import type { paths as SchedulingPaths } from "./schema/scheduling";
 import type { paths as SearchPaths } from "./schema/search";
 import type { paths as SubscriptionsPaths } from "./schema/subscriptions";
 import type { paths as TelemetryPaths } from "./schema/telemetry";
+import type { paths as VisionPaths } from "./schema/vision";
 import type { paths as WebhooksPaths } from "./schema/webhooks";
 
 /** The Pluggie services an app can call, each under `/api/v1/_svc/<service>`. */
@@ -48,6 +49,7 @@ export const SERVICES = [
   "search",
   "subscriptions",
   "telemetry",
+  "vision",
   "webhooks",
 ] as const;
 export type ServiceName = (typeof SERVICES)[number];
@@ -75,6 +77,7 @@ export interface ServiceClients {
   search: Client<SearchPaths>;
   subscriptions: Client<SubscriptionsPaths>;
   telemetry: Client<TelemetryPaths>;
+  vision: Client<VisionPaths>;
   webhooks: Client<WebhooksPaths>;
 }
 
@@ -104,6 +107,7 @@ export function serviceClients(
     search: make<SearchPaths>("/api/v1/_svc/search"),
     subscriptions: make<SubscriptionsPaths>("/api/v1/_svc/subscriptions"),
     telemetry: make<TelemetryPaths>("/api/v1/_svc/telemetry"),
+    vision: make<VisionPaths>("/api/v1/_svc/vision"),
     webhooks: make<WebhooksPaths>("/api/v1/_svc/webhooks"),
   };
 }

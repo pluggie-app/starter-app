@@ -174,6 +174,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/signals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Raise a signal on a device for a signal rule: the device's alarm opens (or stays open) at once and the first escalation step goes out without waiting for the sweep; it clears once no signal came for quietSeconds. */
+    post: operations["alarms.signal.raise"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -226,6 +243,12 @@ export interface components {
             shadow?: string;
             /** @description A dot path in desired, e.g. firmware.version; any desired key when absent */
             key?: string;
+          }
+        | {
+            /** @constant */
+            kind: "signal";
+            /** @description A device stays breached this long after its latest signal */
+            quietSeconds: number;
           };
       /** @description How long the breach must last before the alarm fires; 0 by default */
       forSeconds: number;
@@ -267,9 +290,17 @@ export interface components {
           phone?: string;
         };
         channels?: ("email" | "in_app" | "sms" | "push" | "whatsapp")[];
-        /** @description The string variables the template declares; all eight by default */
+        /** @description The string variables the template declares; by default all of them, link only on an alarm that has one */
         variables?: (
-          "alarm" | "rule" | "device" | "severity" | "status" | "value" | "message" | "step"
+          | "alarm"
+          | "rule"
+          | "device"
+          | "severity"
+          | "status"
+          | "value"
+          | "message"
+          | "step"
+          | "link"
         )[];
       }[];
       /** @description Unix milliseconds */
@@ -294,6 +325,8 @@ export interface components {
       /** @description The last observed value: a number, an age in seconds, or the desired state not reported */
       value: unknown;
       message: string;
+      /** @description Where to look, from the signal that raised the alarm */
+      link?: string | null;
       /** @description Unix milliseconds */
       startedAt: number;
       /** @description Unix milliseconds */
@@ -337,7 +370,24 @@ export interface components {
         verdict: "breach" | "clear" | "between" | "unknown";
         value: unknown;
         message: string;
+        /** @description Where to look, on a signal rule's reading when its signal gave one */
+        link?: string;
       }[];
+    };
+    Signal: {
+      rule: string;
+      device: string;
+      /** @description The object the signal carried, or null */
+      value: unknown;
+      message: string | null;
+      link: string | null;
+      /** @description Unix milliseconds */
+      at: number;
+    };
+    SignalRaised: {
+      signal: components["schemas"]["Signal"];
+      /** @description The device's open alarm after the signal; null if none is open */
+      alarm: components["schemas"]["Alarm"] | null;
     };
   };
   responses: never;
@@ -467,6 +517,12 @@ export interface operations {
                 shadow?: string;
                 /** @description A dot path in desired, e.g. firmware.version; any desired key when absent */
                 key?: string;
+              }
+            | {
+                /** @constant */
+                kind: "signal";
+                /** @description A device stays breached this long after its latest signal */
+                quietSeconds: number;
               };
           /** @description How long the breach must last before the alarm fires; 0 by default */
           forSeconds?: number;
@@ -831,9 +887,17 @@ export interface operations {
               phone?: string;
             };
             channels?: ("email" | "in_app" | "sms" | "push" | "whatsapp")[];
-            /** @description The string variables the template declares; all eight by default */
+            /** @description The string variables the template declares; by default all of them, link only on an alarm that has one */
             variables?: (
-              "alarm" | "rule" | "device" | "severity" | "status" | "value" | "message" | "step"
+              | "alarm"
+              | "rule"
+              | "device"
+              | "severity"
+              | "status"
+              | "value"
+              | "message"
+              | "step"
+              | "link"
             )[];
           }[];
         };
@@ -1364,6 +1428,86 @@ export interface operations {
         };
       };
       /** @description In use, resolved, or changed concurrently */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "alarms.signal.raise": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A rule whose condition is of kind signal */
+          rule: string;
+          /** @description A device in the rule's target */
+          device: string;
+          /** @description Facts about the signal, e.g. { "confidence": 0.92 }; at most 4,096 bytes as JSON */
+          value?: Record<string, never>;
+          /** @description What happened, in words; the alarm's message */
+          message?: string;
+          /** @description Where to look, e.g. the event in a console; sent to Notify as the link variable */
+          link?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignalRaised"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such rule, or the device is not in its target */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The rule is disabled or its condition is not of kind signal */
       409: {
         headers: {
           [name: string]: unknown;

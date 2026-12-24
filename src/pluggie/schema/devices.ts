@@ -345,7 +345,7 @@ export interface components {
       id: string;
       name: string;
       /** @enum {string} */
-      kind: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "other";
+      kind: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "camera" | "other";
       model?: string | null;
       /** @description Free key=value labels that groups select on */
       labels: {
@@ -498,7 +498,7 @@ export interface operations {
   "devices.device.list": {
     parameters: {
       query?: {
-        kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "other";
+        kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "camera" | "other";
         status?: "active" | "disabled" | "retired";
         selector?: string;
         group?: string;
@@ -572,7 +572,7 @@ export interface operations {
           id?: string;
           name?: string;
           /** @enum {string} */
-          kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "other";
+          kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "camera" | "other";
           model?: string;
           /** @description Free key=value labels that groups select on */
           labels?: {
@@ -850,7 +850,7 @@ export interface operations {
         "application/json": {
           name?: string;
           /** @enum {string} */
-          kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "other";
+          kind?: "robot" | "vehicle" | "sensor" | "gateway" | "instrument" | "camera" | "other";
           model?: string;
           /** @description Free key=value labels that groups select on */
           labels?: {
