@@ -641,6 +641,7 @@ export interface operations {
               key: string;
               label: string;
               description: string;
+              required: boolean;
               cells: {
                 [key: string]: {
                   enabled: boolean;
