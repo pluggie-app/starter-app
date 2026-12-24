@@ -163,12 +163,29 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** A subject's last reported position and the keys of the fences it was inside then. */
+    /** A subject's last reported position, its heading and speed, and the keys of the fences it was inside then. */
     get: operations["geo.positions.get"];
     put?: never;
     post?: never;
     /** Forget a subject's position, e.g. for a person who asks to be removed. Its next report starts fresh. */
     delete: operations["geo.positions.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/positions/near": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Subjects whose last reported position is within `radiusM` metres (at most 500 km) of a point, nearest first, with their great-circle distance, heading, speed and when they reported. */
+    post: operations["geo.positions.near"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -1192,6 +1209,10 @@ export interface operations {
            * @description when the position was taken; left out: now
            */
           at?: string;
+          /** @description degrees clockwise from north */
+          headingDeg?: number;
+          /** @description metres per second */
+          speedMps?: number;
         };
       };
     };
@@ -1285,6 +1306,8 @@ export interface operations {
             /** Format: date-time */
             reportedAt: string;
             inside: string[];
+            headingDeg: number | null;
+            speedMps: number | null;
           };
         };
       };
@@ -1346,6 +1369,94 @@ export interface operations {
           "application/json": {
             /** @constant */
             deleted: true;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.positions.near": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          center: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          };
+          /** @description metres */
+          radiusM: number;
+          /** @default 50 */
+          limit?: number;
+          /** @description only subjects whose id starts with this, e.g. device: */
+          subjectPrefix?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subjects: {
+              subject: string;
+              location: {
+                /** @description latitude, WGS 84 degrees */
+                lat: number;
+                /** @description longitude, WGS 84 degrees */
+                lng: number;
+              };
+              distanceM: number;
+              headingDeg: number | null;
+              speedMps: number | null;
+              /** Format: date-time */
+              reportedAt: string;
+            }[];
           };
         };
       };
