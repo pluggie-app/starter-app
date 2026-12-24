@@ -41,7 +41,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** One metric over time for up to 100 devices: buckets of 1 s to 1 day, aggregated (avg, min, max, sum, count, last, p50, p95, p99). */
+    /** One metric over time for up to 100 devices (a list, or a Devices group): buckets of 1 s to 1 day, aggregated (avg, min, max, sum, count, last, p50, p95, p99). */
     get: operations["telemetry.series.query"];
     put?: never;
     post?: never;
@@ -58,7 +58,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The last value of each metric (or the named ones) for up to 100 devices, within the raw retention. */
+    /** The last value of each metric (or the named ones) for up to 100 devices (a list, or a Devices group), within the raw retention. */
     get: operations["telemetry.latest.get"];
     put?: never;
     post?: never;
@@ -282,7 +282,8 @@ export interface operations {
     parameters: {
       query: {
         metric: string;
-        devices: string;
+        devices?: string;
+        group?: string;
         from: number;
         to: number;
         bucket: number;
@@ -330,12 +331,40 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
+      /** @description The group does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Devices could not answer the group lookup */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Group queries are not configured on this Telemetry (no DEVICES_URL) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
     };
   };
   "telemetry.latest.get": {
     parameters: {
-      query: {
-        devices: string;
+      query?: {
+        devices?: string;
+        group?: string;
         metrics?: string;
       };
       header?: never;
@@ -373,6 +402,33 @@ export interface operations {
       };
       /** @description Not allowed; for a device's own call, not that device */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The group does not exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Devices could not answer the group lookup */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Group queries are not configured on this Telemetry (no DEVICES_URL) */
+      503: {
         headers: {
           [name: string]: unknown;
         };
