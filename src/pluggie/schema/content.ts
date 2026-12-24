@@ -90,6 +90,8 @@ export interface operations {
           "application/json": {
             data: ({
               id: string;
+              _identifier?: string;
+              _label?: string | null;
               related?: {
                 [key: string]: {
                   entries: {
@@ -228,6 +230,8 @@ export interface operations {
           "application/json": {
             data: ({
               id: string;
+              _identifier?: string;
+              _label?: string | null;
               related?: {
                 [key: string]: {
                   entries: {
@@ -299,6 +303,8 @@ export interface operations {
           "application/json": {
             data: {
               id: string;
+              _identifier?: string;
+              _label?: string | null;
               related?: {
                 [key: string]: {
                   entries: {
@@ -374,6 +380,8 @@ export interface operations {
           "application/json": {
             data: {
               id: string;
+              _identifier?: string;
+              _label?: string | null;
               related?: {
                 [key: string]: {
                   entries: {
