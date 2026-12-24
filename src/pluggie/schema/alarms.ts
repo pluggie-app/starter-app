@@ -268,6 +268,32 @@ export interface components {
       lastEvaluatedAt?: number | null;
       /** @description Why the last evaluation failed, if it did */
       lastError?: string | null;
+      /** @description What the rule does to the alarm's device when an alarm fires; null when nothing */
+      action?:
+        | null
+        | {
+            /** @constant */
+            kind: "command";
+            /** @description The command name */
+            name: string;
+            /** @description The command's payload, at most 16 KB */
+            payload?: unknown;
+            timeoutSeconds?: number;
+          }
+        | {
+            /** @constant */
+            kind: "desired";
+            /** @description The shadow name; the default shadow when empty */
+            shadow?: string;
+            /** @description A JSON merge patch on desired state, at most 16 KB and 8 levels deep */
+            patch: Record<string, never>;
+          };
+      /** @description Who wrote the action; it runs as them, re-checked at every fire */
+      actionAuthor?: {
+        /** @enum {string} */
+        kind: "user" | "token";
+        id: string;
+      } | null;
     };
     RuleList: {
       items: components["schemas"]["Rule"][];
@@ -350,6 +376,10 @@ export interface components {
       lastNotifiedAt?: number | null;
       /** @description Why the last notification failed, if it did */
       lastError?: string | null;
+      /** @description Unix milliseconds: when the rule's action last started */
+      actionAt?: number | null;
+      /** @description Why the rule's action failed, if it did (a failed desired-state patch is retried every 60 s while the alarm is open) */
+      actionError?: string | null;
       /** @description Unix milliseconds */
       updatedAt: number;
     };
@@ -535,6 +565,25 @@ export interface operations {
           policy?: string;
           /** @description true by default; disabling resolves the rule's open alarms */
           enabled?: boolean;
+          /** @description What to do to the alarm's device, once, when an alarm fires. It runs as you (the rule's author), re-checked at every fire; you must hold its grant. Off unless the platform enables auto-actions. */
+          action?:
+            | {
+                /** @constant */
+                kind: "command";
+                /** @description The command name */
+                name: string;
+                /** @description The command's payload, at most 16 KB */
+                payload?: unknown;
+                timeoutSeconds?: number;
+              }
+            | {
+                /** @constant */
+                kind: "desired";
+                /** @description The shadow name; the default shadow when empty */
+                shadow?: string;
+                /** @description A JSON merge patch on desired state, at most 16 KB and 8 levels deep */
+                patch: Record<string, never>;
+              };
         };
       };
     };
@@ -566,7 +615,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description Not allowed */
+      /** @description Not allowed, or the action's author does not hold its grant, or the caller is a service */
       403: {
         headers: {
           [name: string]: unknown;
@@ -586,6 +635,24 @@ export interface operations {
       };
       /** @description In use, resolved, or changed concurrently */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The action's grant could not be checked */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Auto-actions are off (no act route configured) */
+      503: {
         headers: {
           [name: string]: unknown;
         };
