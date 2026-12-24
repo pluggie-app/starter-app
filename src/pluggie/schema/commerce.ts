@@ -340,6 +340,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/carts/{id}/shipping/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** List the shipping methods a cart is offered at an address, cheapest first, each with its price for this cart now. Choose one with commerce.carts.chooseShipping. */
+    post: operations["commerce.carts.shippingOptions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/carts/{id}/shipping": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Choose a shipping method for a cart and save its address. The method must be one the cart is offered there; its price joins the totals and feeds shipping discounts. Placing re-checks it (E_VALIDATION when it no longer applies). */
+    post: operations["commerce.carts.chooseShipping"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -388,6 +422,13 @@ export interface components {
       token?: string;
       /** @description Discount codes applied, as typed */
       codes?: string[];
+      /** @description The chosen method priced for this cart now; price is null when it no longer applies */
+      shipping?: {
+        methodId?: string;
+        name?: string | null;
+        price?: number | null;
+        to?: components["schemas"]["ShippingDestination"];
+      } | null;
     };
     Order: {
       id: string;
@@ -470,6 +511,13 @@ export interface components {
       returns?: components["schemas"]["Return"][];
       /** @description Discount codes applied, as typed */
       codes?: string[];
+      /** @description The method frozen at placement, with what discounts took off it */
+      shipping?: {
+        methodId: string;
+        name: string;
+        price: number;
+        discounts?: Record<string, never>[];
+      };
     };
     Address: {
       name: string;
@@ -668,6 +716,56 @@ export interface components {
       /** @description The generation batch it came from */
       batch: string | null;
       createdAt: number;
+    };
+    ShippingDestination: {
+      country: string;
+      region?: string | null;
+      postalCode?: string | null;
+    };
+    ShippingMethod: {
+      id: string;
+      name: string;
+      /** @description Empty for every channel */
+      channels: string[];
+      currency: string;
+      /** @description Prices are minor units; weight bands are grams, subtotal bands minor units */
+      rate:
+        | {
+            /** @constant */
+            type: "flat";
+            price: number;
+          }
+        | {
+            /** @enum {unknown} */
+            type: "weight" | "subtotal";
+            bands: {
+              /** @description Inclusive upper bound; null for no bound */
+              upTo: number | null;
+              price: number;
+            }[];
+          };
+      /** @description Merchandise subtotal from which the method is free */
+      freeOver?: number | null;
+      active: boolean;
+    };
+    ShippingZone: {
+      id: string;
+      name: string;
+      areas: {
+        country: string;
+        regions?: string[];
+      }[];
+      methods: components["schemas"]["ShippingMethod"][];
+      version: number;
+      createdAt: number;
+      updatedAt: number;
+    };
+    ShippingOffer: {
+      zoneId: string;
+      methodId: string;
+      name: string;
+      /** @description Minor units, for this cart now */
+      price: number;
     };
   };
   responses: never;
@@ -2671,6 +2769,210 @@ export interface operations {
       };
       /** @description The cart misses one of the discount's conditions (E_DISCOUNT_INELIGIBLE) */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.carts.shippingOptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest cart's token, from create; not needed for a signed-in user's own cart */
+          token?: string;
+          /** @description Where to ship; the cart's saved address when omitted */
+          address?: {
+            /** @description ISO 3166-1 alpha-2 */
+            country: string;
+            region?: string;
+            postalCode?: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            to: components["schemas"]["ShippingDestination"];
+            options: components["schemas"]["ShippingOffer"][];
+            chosen: string | null;
+          };
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.carts.chooseShipping": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A guest cart's token, from create; not needed for a signed-in user's own cart */
+          token?: string;
+          /** @description A method id from commerce.carts.shippingOptions */
+          method: string;
+          /** @description Where to ship; the cart's saved address when omitted */
+          address?: {
+            /** @description ISO 3166-1 alpha-2 */
+            country: string;
+            region?: string;
+            postalCode?: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description Done */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Cart"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Changed meanwhile */
+      409: {
         headers: {
           [name: string]: unknown;
         };
