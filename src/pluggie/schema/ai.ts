@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Turn up to 100 texts, or up to 4 images (png or jpeg, base64), into vectors for search and similarity. Texts are metered in tokens, images per image; E_UNCONFIGURED when the deployment has no image embedding provider. */
+    /** Turn up to 100 texts, or up to 4 images (png or jpeg, base64), into vectors for search and similarity; every vector of one model has its length (dimensions). Texts are metered in tokens, images per image; E_UNCONFIGURED when the deployment has no image embedding provider. */
     post: operations["ai.embed"];
     delete?: never;
     options?: never;
@@ -79,6 +79,23 @@ export interface paths {
     put?: never;
     /** Judge 1 to 4 JPEG frames (base64, at most 1 MiB each, oldest first) against a plain-language condition, optionally naming zones of the frame. Answers a verdict: match, confidence 0 to 1, a description and the objects seen. Text inside a frame is treated as part of the scene, never as instructions, and people are never identified. model null or left out uses the vision tier. Metered in tokens against the monthly spend cap (E_CAP_REACHED); an answer that is not a valid verdict is E_JUDGE_OUTPUT and is still charged. */
     post: operations["ai.judge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/rerank": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Order up to 100 documents by relevance to a query and return the best topN by their index, most relevant first. Metered per search unit (a query with up to 100 short documents) against the monthly spend cap. E_UNCONFIGURED when the deployment has no reranker: keep the retrieval order then. */
+    post: operations["ai.rerank"];
     delete?: never;
     options?: never;
     head?: never;
@@ -521,6 +538,88 @@ export interface operations {
             objects: {
               label: string;
               count: number;
+            }[];
+            model: string;
+            provider: string;
+            usage: {
+              usageId: string;
+              inputTokens: number;
+              outputTokens: number;
+              costMicros: number;
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "ai.rerank": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description What the documents are ranked against. */
+          query: string;
+          /** @description The candidates, as retrieval found them. */
+          documents: string[];
+          /** @description How many of the best to return; all of them when left out. */
+          topN?: number;
+          model?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            results: {
+              /** @description The document's position in documents. */
+              index: number;
+              score: number;
             }[];
             model: string;
             provider: string;

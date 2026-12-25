@@ -140,6 +140,95 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/cameras/{device}/zones/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One zone on a camera: its kind and polygon. */
+    get: operations["vision.zone.get"];
+    /** Draw or redraw a named zone on a camera: a polygon in normalised coordinates and a kind (table, door, shelf) that state sets bind to. At most 32 zones a camera. Refused when the zone would match two state sets. */
+    put: operations["vision.zone.put"];
+    post?: never;
+    /** Delete a zone from a camera. */
+    delete: operations["vision.zone.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/zones": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The zones in the environment, by camera and name; device narrows to one camera. */
+    get: operations["vision.zone.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/statesets/{name}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One state set with its version. */
+    get: operations["vision.stateset.get"];
+    /** Create or replace a state set: the states a kind of zone can be in (free, seated, dirty), the detector counts that guard each, allowed transitions, how the model judges and timed intervals. Each put bumps its version. Refused when a zone would match two state sets. */
+    put: operations["vision.stateset.put"];
+    post?: never;
+    /** Delete a state set. */
+    delete: operations["vision.stateset.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/statesets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every state set in the environment. */
+    get: operations["vision.stateset.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/statesets/compile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn a plain-language description of what zones can look like into draft state sets with the AI service's default chat model. Saves nothing: each draft passes vision.stateset.put's checks; one bound to no kind leaves applies out. Refuses descriptions that identify or recognise a person. Spends one model call. */
+    post: operations["vision.stateset.compile"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/frames": {
     parameters: {
       query?: never;
@@ -530,6 +619,564 @@ export interface components {
     EventList: {
       items?: components["schemas"]["Event"][];
       cursor?: string | null;
+    };
+    Zone: {
+      /** @description The Devices device id of the camera (kind camera) */
+      device: string;
+      /** @description The zone name, unique on its camera */
+      name: string;
+      /** @description What the zone is, e.g. table, door or shelf; state sets bind to kinds */
+      kind: string;
+      /** @description Normalised x, y points */
+      polygon: number[][];
+      createdAt: number;
+      updatedAt: number;
+    };
+    ZoneList: {
+      items?: components["schemas"]["Zone"][];
+      cursor?: string | null;
+    };
+    StateSet: {
+      /** @description The state set name */
+      name: string;
+      description?: string | null;
+      /** @description The zones the set describes: zones of kinds (on cameras, or on every camera), or zones by name. A zone has one state set. */
+      applies:
+        | {
+            /** @description Only zones on this camera or group; left out, every camera */
+            cameras?:
+              | {
+                  /** @description The Devices device id of the camera (kind camera) */
+                  device: string;
+                }
+              | {
+                  /** @description The Devices group name */
+                  group: string;
+                };
+            kinds: string[];
+          }
+        | {
+            zones: {
+              /** @description The Devices device id of the camera (kind camera) */
+              device: string;
+              /** @description The zone name, unique on its camera */
+              zone: string;
+            }[];
+          };
+      /** @description Names are unique */
+      states: {
+        /** @description The state name */
+        name: string;
+        /** @enum {string} */
+        color: "green" | "amber" | "red" | "grey" | "blue" | "purple";
+        /** @description What the zone looks like in this state; never who is there */
+        description: string;
+        /** @description Counts that must hold for the state to be possible; none means always possible */
+        when?:
+          | {
+              all: {
+                /**
+                 * @description A COCO label the detector counts in the zone
+                 * @enum {string}
+                 */
+                count:
+                  | "person"
+                  | "bicycle"
+                  | "car"
+                  | "motorcycle"
+                  | "airplane"
+                  | "bus"
+                  | "train"
+                  | "truck"
+                  | "boat"
+                  | "traffic light"
+                  | "fire hydrant"
+                  | "stop sign"
+                  | "parking meter"
+                  | "bench"
+                  | "bird"
+                  | "cat"
+                  | "dog"
+                  | "horse"
+                  | "sheep"
+                  | "cow"
+                  | "elephant"
+                  | "bear"
+                  | "zebra"
+                  | "giraffe"
+                  | "backpack"
+                  | "umbrella"
+                  | "handbag"
+                  | "tie"
+                  | "suitcase"
+                  | "frisbee"
+                  | "skis"
+                  | "snowboard"
+                  | "sports ball"
+                  | "kite"
+                  | "baseball bat"
+                  | "baseball glove"
+                  | "skateboard"
+                  | "surfboard"
+                  | "tennis racket"
+                  | "bottle"
+                  | "wine glass"
+                  | "cup"
+                  | "fork"
+                  | "knife"
+                  | "spoon"
+                  | "bowl"
+                  | "banana"
+                  | "apple"
+                  | "sandwich"
+                  | "orange"
+                  | "broccoli"
+                  | "carrot"
+                  | "hot dog"
+                  | "pizza"
+                  | "donut"
+                  | "cake"
+                  | "chair"
+                  | "couch"
+                  | "potted plant"
+                  | "bed"
+                  | "dining table"
+                  | "toilet"
+                  | "tv"
+                  | "laptop"
+                  | "mouse"
+                  | "remote"
+                  | "keyboard"
+                  | "cell phone"
+                  | "microwave"
+                  | "oven"
+                  | "toaster"
+                  | "sink"
+                  | "refrigerator"
+                  | "book"
+                  | "clock"
+                  | "vase"
+                  | "scissors"
+                  | "teddy bear"
+                  | "hair drier"
+                  | "toothbrush";
+                /** @enum {string} */
+                op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                value: number;
+              }[];
+            }
+          | {
+              any: {
+                /**
+                 * @description A COCO label the detector counts in the zone
+                 * @enum {string}
+                 */
+                count:
+                  | "person"
+                  | "bicycle"
+                  | "car"
+                  | "motorcycle"
+                  | "airplane"
+                  | "bus"
+                  | "train"
+                  | "truck"
+                  | "boat"
+                  | "traffic light"
+                  | "fire hydrant"
+                  | "stop sign"
+                  | "parking meter"
+                  | "bench"
+                  | "bird"
+                  | "cat"
+                  | "dog"
+                  | "horse"
+                  | "sheep"
+                  | "cow"
+                  | "elephant"
+                  | "bear"
+                  | "zebra"
+                  | "giraffe"
+                  | "backpack"
+                  | "umbrella"
+                  | "handbag"
+                  | "tie"
+                  | "suitcase"
+                  | "frisbee"
+                  | "skis"
+                  | "snowboard"
+                  | "sports ball"
+                  | "kite"
+                  | "baseball bat"
+                  | "baseball glove"
+                  | "skateboard"
+                  | "surfboard"
+                  | "tennis racket"
+                  | "bottle"
+                  | "wine glass"
+                  | "cup"
+                  | "fork"
+                  | "knife"
+                  | "spoon"
+                  | "bowl"
+                  | "banana"
+                  | "apple"
+                  | "sandwich"
+                  | "orange"
+                  | "broccoli"
+                  | "carrot"
+                  | "hot dog"
+                  | "pizza"
+                  | "donut"
+                  | "cake"
+                  | "chair"
+                  | "couch"
+                  | "potted plant"
+                  | "bed"
+                  | "dining table"
+                  | "toilet"
+                  | "tv"
+                  | "laptop"
+                  | "mouse"
+                  | "remote"
+                  | "keyboard"
+                  | "cell phone"
+                  | "microwave"
+                  | "oven"
+                  | "toaster"
+                  | "sink"
+                  | "refrigerator"
+                  | "book"
+                  | "clock"
+                  | "vase"
+                  | "scissors"
+                  | "teddy bear"
+                  | "hair drier"
+                  | "toothbrush";
+                /** @enum {string} */
+                op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                value: number;
+              }[];
+            };
+      }[];
+      /** @description The state a zone starts in */
+      initial: string;
+      /** @description Allowed changes; a state not listed as from may change to any state */
+      transitions: {
+        from: string;
+        to: string[];
+      }[];
+      /** @description How the model is asked and how often */
+      judge: {
+        /** @description null uses the routed vision model */
+        model?: string | null;
+        /** @default 0.6 */
+        minConfidence: number;
+        /**
+         * @description Judgements that must agree before a state changes
+         * @default 1
+         */
+        confirm: number;
+        /**
+         * @description Quiet time after a change before judging
+         * @default 10
+         */
+        settleSeconds: number;
+        /**
+         * @description Judge this often without change; null judges on change only
+         * @default 300
+         */
+        heartbeatSeconds: number | null;
+        /** @default 120 */
+        maxCallsPerHour: number;
+      };
+      /** @description Timed spans between two states, for metrics */
+      intervals: {
+        /** @description The interval name */
+        name: string;
+        from: string;
+        to: string;
+      }[];
+      /** @description Counts the set's puts */
+      version: number;
+      createdAt: number;
+      updatedAt: number;
+    };
+    StateSetList: {
+      items?: components["schemas"]["StateSet"][];
+      cursor?: string | null;
+    };
+    StateSetCompileResult: {
+      draft: {
+        stateSets: {
+          /** @description The state set name */
+          name: string;
+          description?: string | null;
+          /** @description The zones the set describes: zones of kinds (on cameras, or on every camera), or zones by name. A zone has one state set. */
+          applies?:
+            | {
+                /** @description Only zones on this camera or group; left out, every camera */
+                cameras?:
+                  | {
+                      /** @description The Devices device id of the camera (kind camera) */
+                      device: string;
+                    }
+                  | {
+                      /** @description The Devices group name */
+                      group: string;
+                    };
+                kinds: string[];
+              }
+            | {
+                zones: {
+                  /** @description The Devices device id of the camera (kind camera) */
+                  device: string;
+                  /** @description The zone name, unique on its camera */
+                  zone: string;
+                }[];
+              };
+          /** @description Names are unique */
+          states: {
+            /** @description The state name */
+            name: string;
+            /** @enum {string} */
+            color: "green" | "amber" | "red" | "grey" | "blue" | "purple";
+            /** @description What the zone looks like in this state; never who is there */
+            description: string;
+            /** @description Counts that must hold for the state to be possible; none means always possible */
+            when?:
+              | {
+                  all: {
+                    /**
+                     * @description A COCO label the detector counts in the zone
+                     * @enum {string}
+                     */
+                    count:
+                      | "person"
+                      | "bicycle"
+                      | "car"
+                      | "motorcycle"
+                      | "airplane"
+                      | "bus"
+                      | "train"
+                      | "truck"
+                      | "boat"
+                      | "traffic light"
+                      | "fire hydrant"
+                      | "stop sign"
+                      | "parking meter"
+                      | "bench"
+                      | "bird"
+                      | "cat"
+                      | "dog"
+                      | "horse"
+                      | "sheep"
+                      | "cow"
+                      | "elephant"
+                      | "bear"
+                      | "zebra"
+                      | "giraffe"
+                      | "backpack"
+                      | "umbrella"
+                      | "handbag"
+                      | "tie"
+                      | "suitcase"
+                      | "frisbee"
+                      | "skis"
+                      | "snowboard"
+                      | "sports ball"
+                      | "kite"
+                      | "baseball bat"
+                      | "baseball glove"
+                      | "skateboard"
+                      | "surfboard"
+                      | "tennis racket"
+                      | "bottle"
+                      | "wine glass"
+                      | "cup"
+                      | "fork"
+                      | "knife"
+                      | "spoon"
+                      | "bowl"
+                      | "banana"
+                      | "apple"
+                      | "sandwich"
+                      | "orange"
+                      | "broccoli"
+                      | "carrot"
+                      | "hot dog"
+                      | "pizza"
+                      | "donut"
+                      | "cake"
+                      | "chair"
+                      | "couch"
+                      | "potted plant"
+                      | "bed"
+                      | "dining table"
+                      | "toilet"
+                      | "tv"
+                      | "laptop"
+                      | "mouse"
+                      | "remote"
+                      | "keyboard"
+                      | "cell phone"
+                      | "microwave"
+                      | "oven"
+                      | "toaster"
+                      | "sink"
+                      | "refrigerator"
+                      | "book"
+                      | "clock"
+                      | "vase"
+                      | "scissors"
+                      | "teddy bear"
+                      | "hair drier"
+                      | "toothbrush";
+                    /** @enum {string} */
+                    op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                    value: number;
+                  }[];
+                }
+              | {
+                  any: {
+                    /**
+                     * @description A COCO label the detector counts in the zone
+                     * @enum {string}
+                     */
+                    count:
+                      | "person"
+                      | "bicycle"
+                      | "car"
+                      | "motorcycle"
+                      | "airplane"
+                      | "bus"
+                      | "train"
+                      | "truck"
+                      | "boat"
+                      | "traffic light"
+                      | "fire hydrant"
+                      | "stop sign"
+                      | "parking meter"
+                      | "bench"
+                      | "bird"
+                      | "cat"
+                      | "dog"
+                      | "horse"
+                      | "sheep"
+                      | "cow"
+                      | "elephant"
+                      | "bear"
+                      | "zebra"
+                      | "giraffe"
+                      | "backpack"
+                      | "umbrella"
+                      | "handbag"
+                      | "tie"
+                      | "suitcase"
+                      | "frisbee"
+                      | "skis"
+                      | "snowboard"
+                      | "sports ball"
+                      | "kite"
+                      | "baseball bat"
+                      | "baseball glove"
+                      | "skateboard"
+                      | "surfboard"
+                      | "tennis racket"
+                      | "bottle"
+                      | "wine glass"
+                      | "cup"
+                      | "fork"
+                      | "knife"
+                      | "spoon"
+                      | "bowl"
+                      | "banana"
+                      | "apple"
+                      | "sandwich"
+                      | "orange"
+                      | "broccoli"
+                      | "carrot"
+                      | "hot dog"
+                      | "pizza"
+                      | "donut"
+                      | "cake"
+                      | "chair"
+                      | "couch"
+                      | "potted plant"
+                      | "bed"
+                      | "dining table"
+                      | "toilet"
+                      | "tv"
+                      | "laptop"
+                      | "mouse"
+                      | "remote"
+                      | "keyboard"
+                      | "cell phone"
+                      | "microwave"
+                      | "oven"
+                      | "toaster"
+                      | "sink"
+                      | "refrigerator"
+                      | "book"
+                      | "clock"
+                      | "vase"
+                      | "scissors"
+                      | "teddy bear"
+                      | "hair drier"
+                      | "toothbrush";
+                    /** @enum {string} */
+                    op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                    value: number;
+                  }[];
+                };
+          }[];
+          /** @description The state a zone starts in */
+          initial: string;
+          /** @description Allowed changes; a state not listed as from may change to any state */
+          transitions?: {
+            from: string;
+            to: string[];
+          }[];
+          /** @description How the model is asked and how often */
+          judge?: {
+            /** @description null uses the routed vision model */
+            model?: string | null;
+            /** @default 0.6 */
+            minConfidence: number;
+            /**
+             * @description Judgements that must agree before a state changes
+             * @default 1
+             */
+            confirm: number;
+            /**
+             * @description Quiet time after a change before judging
+             * @default 10
+             */
+            settleSeconds: number;
+            /**
+             * @description Judge this often without change; null judges on change only
+             * @default 300
+             */
+            heartbeatSeconds: number | null;
+            /** @default 120 */
+            maxCallsPerHour: number;
+          };
+          /** @description Timed spans between two states, for metrics */
+          intervals?: {
+            /** @description The interval name */
+            name: string;
+            from: string;
+            to: string;
+          }[];
+        }[];
+        /** @description Alert rules; always empty until rules ship */
+        rules: Record<string, never>[];
+      };
+      /** @description What the person should check or choose before putting the sets */
+      notes: string[];
+      /** @description The chat model that drafted it */
+      model: string;
+      /** @description What the model call cost, in micro-dollars */
+      costMicros: number;
     };
   };
   responses: never;
@@ -1789,6 +2436,1143 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["TestResult"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.zone.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device: string;
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Zone"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.zone.put": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device: string;
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description What the zone is, e.g. table, door or shelf; state sets bind to kinds */
+          kind: string;
+          /** @description Normalised x, y points */
+          polygon: number[][];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Zone"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.zone.delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        device: string;
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Deleted"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.zone.list": {
+    parameters: {
+      query?: {
+        device?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ZoneList"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.stateset.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StateSet"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.stateset.put": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          description?: string;
+          /** @description The zones the set describes: zones of kinds (on cameras, or on every camera), or zones by name. A zone has one state set. */
+          applies:
+            | {
+                /** @description Only zones on this camera or group; left out, every camera */
+                cameras?:
+                  | {
+                      /** @description The Devices device id of the camera (kind camera) */
+                      device: string;
+                    }
+                  | {
+                      /** @description The Devices group name */
+                      group: string;
+                    };
+                kinds: string[];
+              }
+            | {
+                zones: {
+                  /** @description The Devices device id of the camera (kind camera) */
+                  device: string;
+                  /** @description The zone name, unique on its camera */
+                  zone: string;
+                }[];
+              };
+          /** @description Names are unique */
+          states: {
+            /** @description The state name */
+            name: string;
+            /** @enum {string} */
+            color: "green" | "amber" | "red" | "grey" | "blue" | "purple";
+            /** @description What the zone looks like in this state; never who is there */
+            description: string;
+            /** @description Counts that must hold for the state to be possible; none means always possible */
+            when?:
+              | {
+                  all: {
+                    /**
+                     * @description A COCO label the detector counts in the zone
+                     * @enum {string}
+                     */
+                    count:
+                      | "person"
+                      | "bicycle"
+                      | "car"
+                      | "motorcycle"
+                      | "airplane"
+                      | "bus"
+                      | "train"
+                      | "truck"
+                      | "boat"
+                      | "traffic light"
+                      | "fire hydrant"
+                      | "stop sign"
+                      | "parking meter"
+                      | "bench"
+                      | "bird"
+                      | "cat"
+                      | "dog"
+                      | "horse"
+                      | "sheep"
+                      | "cow"
+                      | "elephant"
+                      | "bear"
+                      | "zebra"
+                      | "giraffe"
+                      | "backpack"
+                      | "umbrella"
+                      | "handbag"
+                      | "tie"
+                      | "suitcase"
+                      | "frisbee"
+                      | "skis"
+                      | "snowboard"
+                      | "sports ball"
+                      | "kite"
+                      | "baseball bat"
+                      | "baseball glove"
+                      | "skateboard"
+                      | "surfboard"
+                      | "tennis racket"
+                      | "bottle"
+                      | "wine glass"
+                      | "cup"
+                      | "fork"
+                      | "knife"
+                      | "spoon"
+                      | "bowl"
+                      | "banana"
+                      | "apple"
+                      | "sandwich"
+                      | "orange"
+                      | "broccoli"
+                      | "carrot"
+                      | "hot dog"
+                      | "pizza"
+                      | "donut"
+                      | "cake"
+                      | "chair"
+                      | "couch"
+                      | "potted plant"
+                      | "bed"
+                      | "dining table"
+                      | "toilet"
+                      | "tv"
+                      | "laptop"
+                      | "mouse"
+                      | "remote"
+                      | "keyboard"
+                      | "cell phone"
+                      | "microwave"
+                      | "oven"
+                      | "toaster"
+                      | "sink"
+                      | "refrigerator"
+                      | "book"
+                      | "clock"
+                      | "vase"
+                      | "scissors"
+                      | "teddy bear"
+                      | "hair drier"
+                      | "toothbrush";
+                    /** @enum {string} */
+                    op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                    value: number;
+                  }[];
+                }
+              | {
+                  any: {
+                    /**
+                     * @description A COCO label the detector counts in the zone
+                     * @enum {string}
+                     */
+                    count:
+                      | "person"
+                      | "bicycle"
+                      | "car"
+                      | "motorcycle"
+                      | "airplane"
+                      | "bus"
+                      | "train"
+                      | "truck"
+                      | "boat"
+                      | "traffic light"
+                      | "fire hydrant"
+                      | "stop sign"
+                      | "parking meter"
+                      | "bench"
+                      | "bird"
+                      | "cat"
+                      | "dog"
+                      | "horse"
+                      | "sheep"
+                      | "cow"
+                      | "elephant"
+                      | "bear"
+                      | "zebra"
+                      | "giraffe"
+                      | "backpack"
+                      | "umbrella"
+                      | "handbag"
+                      | "tie"
+                      | "suitcase"
+                      | "frisbee"
+                      | "skis"
+                      | "snowboard"
+                      | "sports ball"
+                      | "kite"
+                      | "baseball bat"
+                      | "baseball glove"
+                      | "skateboard"
+                      | "surfboard"
+                      | "tennis racket"
+                      | "bottle"
+                      | "wine glass"
+                      | "cup"
+                      | "fork"
+                      | "knife"
+                      | "spoon"
+                      | "bowl"
+                      | "banana"
+                      | "apple"
+                      | "sandwich"
+                      | "orange"
+                      | "broccoli"
+                      | "carrot"
+                      | "hot dog"
+                      | "pizza"
+                      | "donut"
+                      | "cake"
+                      | "chair"
+                      | "couch"
+                      | "potted plant"
+                      | "bed"
+                      | "dining table"
+                      | "toilet"
+                      | "tv"
+                      | "laptop"
+                      | "mouse"
+                      | "remote"
+                      | "keyboard"
+                      | "cell phone"
+                      | "microwave"
+                      | "oven"
+                      | "toaster"
+                      | "sink"
+                      | "refrigerator"
+                      | "book"
+                      | "clock"
+                      | "vase"
+                      | "scissors"
+                      | "teddy bear"
+                      | "hair drier"
+                      | "toothbrush";
+                    /** @enum {string} */
+                    op: "eq" | "ne" | "gt" | "gte" | "lt" | "lte";
+                    value: number;
+                  }[];
+                };
+          }[];
+          /** @description The state a zone starts in */
+          initial: string;
+          /** @description Allowed changes; a state not listed as from may change to any state */
+          transitions?: {
+            from: string;
+            to: string[];
+          }[];
+          /** @description How the model is asked and how often */
+          judge?: {
+            /** @description null uses the routed vision model */
+            model?: string | null;
+            /** @default 0.6 */
+            minConfidence?: number;
+            /**
+             * @description Judgements that must agree before a state changes
+             * @default 1
+             */
+            confirm?: number;
+            /**
+             * @description Quiet time after a change before judging
+             * @default 10
+             */
+            settleSeconds?: number;
+            /**
+             * @description Judge this often without change; null judges on change only
+             * @default 300
+             */
+            heartbeatSeconds?: number | null;
+            /** @default 120 */
+            maxCallsPerHour?: number;
+          };
+          /** @description Timed spans between two states, for metrics */
+          intervals?: {
+            /** @description The interval name */
+            name: string;
+            from: string;
+            to: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StateSet"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.stateset.delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Deleted"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.stateset.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StateSetList"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The plan does not allow it */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such camera, device, watcher, policy or event */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The camera is disabled in Devices */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Internal error */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A peer service or the judge failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "vision.stateset.compile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description What the zones can look like, e.g. 'Tables are free, seated or dirty' */
+          text: string;
+          /** @description The zone kinds drawn so far, which drafts may bind to */
+          kinds?: string[];
+          /** @description The cameras the drafts bind to with kinds; left out, every camera */
+          cameras?:
+            | {
+                /** @description The Devices device id of the camera (kind camera) */
+                device: string;
+              }
+            | {
+                /** @description The Devices group name */
+                group: string;
+              };
+          /** @description The IANA time zone the rule's times are in, e.g. Europe/London; defaults to UTC */
+          timeZone?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StateSetCompileResult"];
         };
       };
       /** @description Invalid input */

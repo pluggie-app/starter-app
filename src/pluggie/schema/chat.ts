@@ -10,7 +10,7 @@ export interface paths {
     /** A user's inbox: pinned conversations first, then the rest by latest activity, with unread counts and their own state (me). Archived ones only with archived=true. The operator sees every conversation. */
     get: operations["chat.conversations.list"];
     put?: never;
-    /** Start a direct (exactly two people) or group conversation. A direct pair, or a ref such as order:123, gets the same conversation back (created: false). */
+    /** Start a direct (exactly two people) or group conversation, from a template (chat.templates.put) or the built-in default. The creator takes the template's initiator slot; memberIds fill its invited slot, members name one when it has several. A direct pair, or a ref such as order:123, gets the same conversation back (created: false). */
     post: operations["chat.conversations.create"];
     delete?: never;
     options?: never;
@@ -62,7 +62,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Add people to a group. Owners and the operator only; people already in it are skipped. */
+    /** Add people to a group, into an invited slot of its template (role; the only one when left out) up to the slot's max. Owners and the operator only; people already in it are skipped. */
     post: operations["chat.members.add"];
     delete?: never;
     options?: never;
@@ -371,8 +371,370 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** A one-hour token for the acting user's client to connect to the realtime URL and receive their channel's events. */
+    /** A one-hour token for the acting user's client. Without conversationId it connects to the realtime URL and receives their personal channel; with one (a member) it subscribes to that conversation's typing channel. */
     post: operations["chat.realtime.token"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/routing/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The acting user's own switch: online takes new seats (and the ones waiting for them), away and offline take none. Five idle minutes set away. */
+    post: operations["chat.routing.profiles.set-status"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/routing/transfer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Move a filled seat to toUserId, or to the next free person by the slot's strategy; it waits when nobody is free. An optional note goes to the next assignee as an internal note. Needs the chat.inbox.assign key. */
+    post: operations["chat.routing.transfer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/inbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Routed conversations by status (open, snoozed, resolved) and assignee (me, none for a seat still waiting, any, or a user id), latest activity first, with who holds their seats. Needs the chat.inbox.view key. */
+    get: operations["chat.inbox.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a routed conversation resolved: its seats are released and its SLA timers stop. The initiator posting again reopens it. Needs the chat.inbox.assign key. */
+    post: operations["chat.conversations.resolve"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/snooze": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Park a routed conversation until a time within 30 days; it comes back open then, or when the initiator posts. Seats stay filled. Needs the chat.inbox.assign key. */
+    post: operations["chat.conversations.snooze"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{id}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Open a snoozed or resolved routed conversation again; a resolved one is routed again. Needs the chat.inbox.assign key. */
+    post: operations["chat.conversations.reopen"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A conversation's internal notes, newest first. Needs the chat.notes.read key. */
+    get: operations["chat.notes.list"];
+    put?: never;
+    /** An internal note on a conversation, for staff only: never shown or sent to the initiator. Its assignees get it live. Needs the chat.notes.write key. */
+    post: operations["chat.notes.post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/replies/{shortcut}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One canned reply; with conversationId its variables are filled from that conversation, and a missing one is E_VALIDATION. Needs the chat.inbox.view key. */
+    get: operations["chat.replies.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/replies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Canned replies by shortcut, optionally those starting with prefix (the / picker). Needs the chat.inbox.view key. */
+    get: operations["chat.replies.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/csat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A conversation's rating, null while unrated; for its initiator, or with the chat.inbox.view key. */
+    get: operations["chat.csat.get"];
+    put?: never;
+    /** The initiator rates a resolved routed conversation 1-5, once, with an optional comment; it counts for whoever held its seats. */
+    post: operations["chat.csat.submit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Register one of the acting user's devices for end-to-end encrypted chat, bound to its Ed25519 signature key; signature proves the device holds it. The same key again returns the device (created: false); another key for the id is refused. At most 10 devices per user. */
+    post: operations["chat.devices.register"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/devices/list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Active devices with their signature keys: the acting user's, or of people they share a conversation with. Check a group's MLS leaves against these keys. */
+    post: operations["chat.devices.list"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/devices/{deviceId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke one of the acting user's devices: its key packages and welcomes go, it can no longer post, and its peers get e2ee.device.revoked so the next commit removes its leaf. The id is not reusable. */
+    delete: operations["chat.devices.revoke"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/key-packages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many unclaimed key packages one of the acting user's devices has, and whether it has a last-resort one. Upload more when e2ee.keyPackages.low arrives. */
+    get: operations["chat.key-packages.count"];
+    put?: never;
+    /** Upload up to 100 MLS key packages (4 KiB each) for one of the acting user's devices, each signed by the device. Each is handed out once; one marked lastResort replaces the previous one and is kept for when the rest run out. At most 500 unclaimed per device. */
+    post: operations["chat.key-packages.upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/key-packages/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Claim one key package for every active device of up to 50 users, to add them (or a new device of yours, with exceptDeviceId) to one encrypted conversation you are in: members' devices, or anyone's as an owner. All or nothing: no_devices or key_packages_exhausted refuses the lot. Each comes with the device's signature key and upload signature to check. Hourly budgets apply (E_RATE_LIMITED with retryAfterSeconds); an unused claim expires after 7 days. */
+    post: operations["chat.key-packages.claim"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/conversations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create an end-to-end encrypted group from an e2ee template, with the MLS group's id and the acting user alone at epoch 0. People join through chat.e2ee.commit. Content rules, moderation and search never see its messages. */
+    post: operations["chat.e2ee.conversations.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/conversations/{conversationId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An encrypted conversation's epoch and roster: members with their template roles, and people who left whom the next commit must remove (pendingRemovals). */
+    get: operations["chat.e2ee.conversations.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/conversations/{conversationId}/commits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Commits made in sinceEpoch or later, oldest first, for one of the acting user's devices to apply in order. more means call again from the last epoch + 1. */
+    get: operations["chat.e2ee.commits.list"];
+    put?: never;
+    /** Post an MLS commit made in the current epoch, signed by the sending device; the first for an epoch wins and the rest get E_EPOCH_CONFLICT with currentEpoch. memberChange must match the roster (E_ROSTER_MISMATCH): it adds people with a welcome for their claimed key packages and removes everyone in pendingRemovals. Only owners add or remove others. A welcome alone adds a member's new device. */
+    post: operations["chat.e2ee.commit"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/welcomes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** MLS welcomes waiting for one of the acting user's devices, in conversations they are still in: join each group from them. */
+    get: operations["chat.e2ee.welcomes.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/conversations/{conversationId}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Encrypted messages after afterSeq, oldest first, with their epoch and sending device. Deleted and hidden ones are left out. */
+    get: operations["chat.e2ee.messages.list"];
+    put?: never;
+    /** Post an MLS application message (up to 64 KiB) for the current epoch, signed by the sending device; a stale epoch gets E_EPOCH_CONFLICT. Attachments are encrypted Media blobs whose keys travel inside the ciphertext. The same idempotencyKey returns the first post (created: false). */
+    post: operations["chat.e2ee.messages.post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/e2ee/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One call for a device catching up on an encrypted conversation: epoch and roster, commits since sinceEpoch, messages after afterSeq, and its welcomes. Apply commits before messages of a later epoch; more means call again with the new cursors. */
+    get: operations["chat.e2ee.sync"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -506,9 +868,16 @@ export interface operations {
       content: {
         "application/json": {
           /** @enum {string} */
-          kind: "direct" | "group";
+          kind?: "direct" | "group";
+          /** @description The template it follows (slots, content rules, e2ee); the built-in default when left out. */
+          template?: string;
           /** @default [] */
           memberIds?: string[];
+          /** @description People for a named invited slot of the template, when it has more than one. */
+          members?: {
+            userId: string;
+            role: string;
+          }[];
           title?: string;
           ref?: string;
           /** @default {} */
@@ -894,6 +1263,8 @@ export interface operations {
       content: {
         "application/json": {
           userIds: string[];
+          /** @description The invited slot's role; needed when it has several. */
+          role?: string;
           /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
           userId?: string;
         };
@@ -2512,6 +2883,7 @@ export interface operations {
         "application/json": {
           /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
           userId?: string;
+          conversationId?: string;
         };
       };
     };
@@ -2524,10 +2896,2036 @@ export interface operations {
         content: {
           "application/json": {
             token: string;
-            url: string;
+            url?: string;
             channel: string;
             /** Format: date-time */
             expiresAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.routing.profiles.set-status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          status: "online" | "away" | "offline";
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            userId: string;
+            skills: string[];
+            capacity: number;
+            /** @enum {string} */
+            status: "online" | "away" | "offline";
+            openCount: number;
+            lastAssignedAt: string | null;
+            /** Format: date-time */
+            statusAt: string;
+            /** Format: date-time */
+            seenAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.routing.transfer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          subject:
+            | {
+                /** @constant */
+                kind: "conversation";
+                /** Format: uuid */
+                id: string;
+              }
+            | {
+                /** @constant */
+                kind: "external";
+                ref: string;
+              };
+          role?: string;
+          /** @description Whose seat moves; the acting user's own, or the only filled one, when left out. */
+          fromUserId?: string;
+          /** @description Who takes it; routing picks the next free person when left out. */
+          toUserId?: string;
+          /** @description An internal note for the next assignee; conversations only. */
+          note?: string;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subject:
+              | {
+                  /** @constant */
+                  kind: "conversation";
+                  /** Format: uuid */
+                  id: string;
+                }
+              | {
+                  /** @constant */
+                  kind: "external";
+                  ref: string;
+                };
+            role: string;
+            seat: number;
+            /** @enum {string} */
+            status: "waiting" | "assigned" | "released";
+            userId: string | null;
+            /** Format: date-time */
+            waitingSince: string;
+            assignedAt: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.inbox.list": {
+    parameters: {
+      query?: {
+        template?: string;
+        assignee?: string;
+        status?: "open" | "snoozed" | "resolved";
+        limit?: number;
+        cursor?: string;
+        userId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              conversation: {
+                id: string;
+                /** @enum {string} */
+                kind: "direct" | "group";
+                title: string | null;
+                ref: string | null;
+                metadata: {
+                  [key: string]: unknown;
+                };
+                lastSeq: number;
+                rev: number;
+                /** @enum {string} */
+                status: "open" | "frozen";
+                e2ee: boolean;
+                templateKey: string;
+                /** Format: date-time */
+                activityAt: string;
+                /** Format: date-time */
+                createdAt: string;
+              };
+              /** @enum {string} */
+              status: "open" | "snoozed" | "resolved";
+              snoozedUntil: string | null;
+              assignees: {
+                role: string;
+                userId: string;
+              }[];
+              waiting: number;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.conversations.resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            /** @enum {string} */
+            status: "open" | "snoozed" | "resolved";
+            snoozedUntil: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.conversations.snooze": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: date-time
+           * @description When it comes back to the open inbox; within 30 days.
+           */
+          until: string;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            /** @enum {string} */
+            status: "open" | "snoozed" | "resolved";
+            snoozedUntil: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.conversations.reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            /** @enum {string} */
+            status: "open" | "snoozed" | "resolved";
+            snoozedUntil: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.notes.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              conversationId: string;
+              authorId: string | null;
+              body: string;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.notes.post": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          body: string;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            conversationId: string;
+            authorId: string | null;
+            body: string;
+            /** Format: date-time */
+            createdAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.replies.get": {
+    parameters: {
+      query?: {
+        conversationId?: string;
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        shortcut: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            shortcut: string;
+            title: string;
+            body: string;
+            /** Format: date-time */
+            updatedAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.replies.list": {
+    parameters: {
+      query?: {
+        prefix?: string;
+        userId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              shortcut: string;
+              title: string;
+              body: string;
+              /** Format: date-time */
+              updatedAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.csat.get": {
+    parameters: {
+      query?: {
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            csat: {
+              conversationId: string;
+              userId: string;
+              templateKey: string;
+              score: number;
+              comment: string | null;
+              assigneeIds: string[];
+              /** Format: date-time */
+              createdAt: string;
+            } | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.csat.submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          score: number;
+          comment?: string;
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            conversationId: string;
+            userId: string;
+            templateKey: string;
+            score: number;
+            comment: string | null;
+            assigneeIds: string[];
+            /** Format: date-time */
+            createdAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.devices.register": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          deviceId: string;
+          name?: string;
+          signatureKey: string;
+          /** @description Proof the device holds the key: its signature over the registration (see the Chat docs). */
+          signature: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            device: {
+              userId: string;
+              deviceId: string;
+              name: string | null;
+              signatureKey: string;
+              /** Format: date-time */
+              createdAt: string;
+            };
+            created: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.devices.list": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * @description Whose devices; the acting user's own when empty. Others only when you share a conversation.
+           * @default []
+           */
+          userIds?: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              userId: string;
+              deviceId: string;
+              name: string | null;
+              signatureKey: string;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.devices.revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            revoked: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.key-packages.count": {
+    parameters: {
+      query: {
+        deviceId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            unclaimed: number;
+            lastResort: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.key-packages.upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          deviceId: string;
+          keyPackages: {
+            keyPackageId: string;
+            /**
+             * Format: base64
+             * @description The MLS KeyPackage, base64.
+             */
+            keyPackage: string;
+            /** @default false */
+            lastResort?: boolean;
+            /** @description Ed25519 signature by the device's key over the bytes the Chat docs give. */
+            signature: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            unclaimed: number;
+            lastResort: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.key-packages.claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: uuid
+           * @description The encrypted conversation the packages are for; the claimer is in it, and its next welcome may only use packages claimed for it.
+           */
+          conversationId: string;
+          userIds: string[];
+          /** @description The acting user's own claiming device, which needs no key package. */
+          exceptDeviceId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              device: {
+                userId: string;
+                deviceId: string;
+              };
+              keyPackageId: string;
+              keyPackage: string;
+              lastResort: boolean;
+              signatureKey: string;
+              signature: string;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.conversations.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * Format: uuid
+           * @description The MLS group's id, which the creating client chose.
+           */
+          conversationId: string;
+          /** @description An end-to-end encrypted group template (chat.templates.put). */
+          template: string;
+          title?: string;
+          /** @default {} */
+          metadata?: {
+            [key: string]: unknown;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            conversationId: string;
+            epoch: number;
+            members: {
+              userId: string;
+              role: string;
+            }[];
+            pendingRemovals: string[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.conversations.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            conversationId: string;
+            epoch: number;
+            members: {
+              userId: string;
+              role: string;
+            }[];
+            pendingRemovals: string[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.commits.list": {
+    parameters: {
+      query: {
+        deviceId: string;
+        sinceEpoch: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              conversationId: string;
+              epoch: number;
+              sender: {
+                userId: string;
+                deviceId: string;
+              };
+              commit: string;
+              memberChange: {
+                add: {
+                  userId: string;
+                  role: string;
+                }[];
+                remove: string[];
+              };
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            more: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.commit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The acting user's device that made the commit. */
+          deviceId: string;
+          /** @description The epoch the commit was made in: the current one. */
+          epoch: number;
+          /**
+           * Format: base64
+           * @description The MLS Commit message, base64.
+           */
+          commit: string;
+          welcome?: {
+            /**
+             * Format: base64
+             * @description The MLS Welcome, base64.
+             */
+            welcome: string;
+            recipients: {
+              device: {
+                userId: string;
+                deviceId: string;
+              };
+              keyPackageId: string;
+            }[];
+          };
+          /** @description The member list change the commit makes, which must match the MLS change. */
+          memberChange: {
+            /** @default [] */
+            add?: {
+              userId: string;
+              role: string;
+            }[];
+            /** @default [] */
+            remove?: string[];
+          };
+          /** @description Ed25519 signature by the device's key over the bytes the Chat docs give. */
+          signature: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            epoch: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.welcomes.list": {
+    parameters: {
+      query: {
+        deviceId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              conversationId: string;
+              epoch: number;
+              keyPackageId: string;
+              welcome: string;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.messages.list": {
+    parameters: {
+      query: {
+        deviceId: string;
+        afterSeq: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              conversationId: string;
+              seq: number;
+              epoch: number;
+              sender: {
+                userId: string;
+                deviceId: string;
+              };
+              ciphertext: string;
+              attachments: {
+                assetId: string;
+                size: number;
+              }[];
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            more: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.messages.post": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          deviceId: string;
+          epoch: number;
+          /**
+           * Format: base64
+           * @description The MLS PrivateMessage, base64.
+           */
+          ciphertext: string;
+          idempotencyKey: string;
+          /**
+           * @description Encrypted Media blobs; their keys travel inside the ciphertext.
+           * @default []
+           */
+          attachments?: {
+            assetId: string;
+            /** @description The encrypted blob's size in bytes. */
+            size: number;
+          }[];
+          /** @description Ed25519 signature by the device's key over the bytes the Chat docs give. */
+          signature: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            message: {
+              id: string;
+              conversationId: string;
+              seq: number;
+              /** Format: date-time */
+              createdAt: string;
+            };
+            created: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.e2ee.sync": {
+    parameters: {
+      query: {
+        conversationId: string;
+        deviceId: string;
+        sinceEpoch: number;
+        afterSeq: number;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            conversation: {
+              conversationId: string;
+              epoch: number;
+              members: {
+                userId: string;
+                role: string;
+              }[];
+              pendingRemovals: string[];
+            };
+            commits: {
+              conversationId: string;
+              epoch: number;
+              sender: {
+                userId: string;
+                deviceId: string;
+              };
+              commit: string;
+              memberChange: {
+                add: {
+                  userId: string;
+                  role: string;
+                }[];
+                remove: string[];
+              };
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            messages: {
+              id: string;
+              conversationId: string;
+              seq: number;
+              epoch: number;
+              sender: {
+                userId: string;
+                deviceId: string;
+              };
+              ciphertext: string;
+              attachments: {
+                assetId: string;
+                size: number;
+              }[];
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            welcomes: {
+              conversationId: string;
+              epoch: number;
+              keyPackageId: string;
+              welcome: string;
+            }[];
+            more: boolean;
           };
         };
       };

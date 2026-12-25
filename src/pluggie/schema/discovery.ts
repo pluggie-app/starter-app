@@ -48,6 +48,7 @@ export interface components {
         amount: number;
         unit: string;
       };
+      clicks?: number;
       createdAt: number;
       /** Format: date-time */
       endsAt?: string;
@@ -56,23 +57,37 @@ export interface components {
         windowHours?: number;
       };
       id: string;
+      impressions?: number;
       items: components["schemas"]["Item"][];
+      /** @description Fund account in Ledger before creating a campaign; spend moves to revenueAccount */
+      ledger?: {
+        account: string;
+        /** @description The hold that covers the unspent budget */
+        holdId?: string;
+        revenueAccount: string;
+      };
       name: string;
       /** @enum {string} */
       pacing: "even" | "asap";
       placements: string[];
+      /** @description Budget not spent and not owed */
+      remaining?: number;
+      /** @description Posted to Ledger */
       spent: number;
       /** Format: date-time */
       startsAt: string;
       /** @enum {string} */
-      status: "scheduled" | "active" | "paused" | "exhausted" | "ended";
+      status: "scheduled" | "funding" | "active" | "paused" | "exhausted" | "ended";
       updatedAt: number;
     };
     CampaignList: {
       campaigns: components["schemas"]["Campaign"][];
     };
     CampaignReport: {
+      /** @description Earned so far, posted or not */
+      accrued: number;
       campaign: string;
+      clicks: number;
       days: {
         clicks: number;
         /** Format: date */
@@ -80,6 +95,12 @@ export interface components {
         impressions: number;
         spent: number;
       }[];
+      impressions: number;
+      remaining: number;
+      /** @description Posted to Ledger */
+      spent: number;
+      /** @enum {string} */
+      status: "scheduled" | "funding" | "active" | "paused" | "exhausted" | "ended";
     };
     Deleted: {
       deleted: boolean;
@@ -150,6 +171,12 @@ export interface components {
       source: "catalog" | "content";
     };
     ModelStatus: {
+      /** @description Where the next rebuild resumes reading Analytics; empty before the first */
+      cursor: string;
+      /** @description Milliseconds since lastRebuiltAt */
+      lagMs?: number;
+      /** @description Epoch ms the most recent successful rebuild finished */
+      lastRebuiltAt?: number;
       models: {
         finishedAt?: number;
         lastError?: string;
@@ -161,6 +188,20 @@ export interface components {
         /** @enum {string} */
         state: "never" | "building" | "ready" | "failed";
       }[];
+      /** @description Epoch ms of the newest signal held */
+      newestSignalAt?: number;
+      /** @description Only on a rebuild: what this call read. drained false means more signals wait, so call again. */
+      run?: {
+        drained: boolean;
+        fresh: number;
+        pages: number;
+        read: number;
+        skipped: number;
+      };
+      /** @description Signals held in the 30-day window the models are computed from */
+      signalsLogged: number;
+      /** @description Distinct signals read since the models were last reset */
+      signalsProcessed: number;
     };
     Pin: {
       context?: components["schemas"]["Item"];
@@ -189,6 +230,12 @@ export interface components {
     Settlement: {
       campaigns: number;
       exhausted: number;
+      /** @description Campaigns (or the click read) that could not be settled; the next settle retries them */
+      failed: {
+        campaign?: string;
+        code: string;
+        error: string;
+      }[];
       /** @description The amount posted to Ledger */
       posted: number;
       released: number;

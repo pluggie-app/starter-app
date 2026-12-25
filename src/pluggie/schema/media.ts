@@ -97,7 +97,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** A signed link to an attachment or one of its variants that expires (default one hour). */
+    /** A signed link to an attachment or one of its variants that expires (default one hour). Without a version it serves whichever version is current when opened. */
     post: operations["media.link"];
     delete?: never;
     options?: never;
@@ -116,6 +116,59 @@ export interface paths {
     get: operations["media.tags"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attachments/{id}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A file's versions, newest first, the current one among them, a page at a time. */
+    get: operations["media.versions.list"];
+    put?: never;
+    /** Replace a file's bytes (base64) with a new version; the old one is kept. Its profile checks it, runs its AI steps and makes its variants; a version the checks hold is kept quarantined and the current one stays. */
+    post: operations["media.versions.put"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attachments/{id}/versions/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One version of a file, with addresses that serve that version's bytes. */
+    get: operations["media.versions.get"];
+    put?: never;
+    post?: never;
+    /** Delete a past version and its bytes for good. The current version is refused: restore or put another first. */
+    delete: operations["media.versions.delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/attachments/{id}/versions/{version}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Make a past version current again: its bytes are copied into a new version, so history is never rewritten. */
+    post: operations["media.versions.restore"];
     delete?: never;
     options?: never;
     head?: never;
@@ -228,7 +281,7 @@ export interface operations {
               variants: {
                 name: string;
                 /** @enum {string} */
-                kind: "image" | "video" | "poster" | "preview" | "hls";
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
                 contentType: string;
                 width: number;
                 height: number;
@@ -286,6 +339,7 @@ export interface operations {
               } | null;
               profile: string;
               profileVersion: number;
+              version: number;
               createdBy: string;
               createdAt: string;
               updatedAt: string;
@@ -392,7 +446,7 @@ export interface operations {
             variants: {
               name: string;
               /** @enum {string} */
-              kind: "image" | "video" | "poster" | "preview" | "hls";
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
               contentType: string;
               width: number;
               height: number;
@@ -450,6 +504,7 @@ export interface operations {
             } | null;
             profile: string;
             profileVersion: number;
+            version: number;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
@@ -557,7 +612,7 @@ export interface operations {
             variants: {
               name: string;
               /** @enum {string} */
-              kind: "image" | "video" | "poster" | "preview" | "hls";
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
               contentType: string;
               width: number;
               height: number;
@@ -615,6 +670,7 @@ export interface operations {
             } | null;
             profile: string;
             profileVersion: number;
+            version: number;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
@@ -720,7 +776,7 @@ export interface operations {
               variants: {
                 name: string;
                 /** @enum {string} */
-                kind: "image" | "video" | "poster" | "preview" | "hls";
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
                 contentType: string;
                 width: number;
                 height: number;
@@ -778,6 +834,7 @@ export interface operations {
               } | null;
               profile: string;
               profileVersion: number;
+              version: number;
               createdBy: string;
               createdAt: string;
               updatedAt: string;
@@ -871,7 +928,7 @@ export interface operations {
             variants: {
               name: string;
               /** @enum {string} */
-              kind: "image" | "video" | "poster" | "preview" | "hls";
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
               contentType: string;
               width: number;
               height: number;
@@ -929,6 +986,7 @@ export interface operations {
             } | null;
             profile: string;
             profileVersion: number;
+            version: number;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
@@ -1012,7 +1070,7 @@ export interface operations {
             variants: {
               name: string;
               /** @enum {string} */
-              kind: "image" | "video" | "poster" | "preview" | "hls";
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
               contentType: string;
               width: number;
               height: number;
@@ -1070,6 +1128,7 @@ export interface operations {
             } | null;
             profile: string;
             profileVersion: number;
+            version: number;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
@@ -1224,7 +1283,7 @@ export interface operations {
             variants: {
               name: string;
               /** @enum {string} */
-              kind: "image" | "video" | "poster" | "preview" | "hls";
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
               contentType: string;
               width: number;
               height: number;
@@ -1282,6 +1341,7 @@ export interface operations {
             } | null;
             profile: string;
             profileVersion: number;
+            version: number;
             createdBy: string;
             createdAt: string;
             updatedAt: string;
@@ -1342,6 +1402,8 @@ export interface operations {
           variant?: string;
           /** @description Seconds */
           expiresIn?: number;
+          /** @description A past version to serve; without it the link serves the current one */
+          version?: number;
         };
       };
     };
@@ -1416,6 +1478,815 @@ export interface operations {
               tag: string;
               count: number;
             }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "media.versions.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              filename: string;
+              contentType: string;
+              size: number;
+              width: number | null;
+              height: number | null;
+              checksum: string | null;
+              durationSeconds: number | null;
+              url: string | null;
+              urlExpiresAt: string | null;
+              variants: {
+                name: string;
+                /** @enum {string} */
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+                contentType: string;
+                width: number;
+                height: number;
+                size: number;
+                url: string;
+              }[];
+              variantError: string | null;
+              labels: {
+                name: string;
+                confidence: number;
+              }[];
+              aiGenerated: {
+                /** @enum {string} */
+                verdict: "none" | "flagged";
+                confidence: number;
+                /** @enum {string} */
+                source: "metadata" | "classifier-text";
+                /** @enum {string} */
+                credentials: "absent" | "present-unverified";
+              } | null;
+              aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
+              profile: string;
+              profileVersion: number;
+              version: number;
+              createdBy: string;
+              createdAt: string;
+              /** Format: uuid */
+              attachmentId: string;
+              current: boolean;
+              /** @enum {string} */
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+              restoredFrom: number | null;
+              supersededAt: string | null;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "media.versions.put": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The new bytes, base64-encoded */
+          dataBase64: string;
+          /** @description Defaults to the current version's name */
+          filename?: string;
+          /** @description Defaults to the current version's type; the bytes decide in the end */
+          contentType?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            attachment: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              contentType: string;
+              size: number;
+              width: number | null;
+              height: number | null;
+              alt: string;
+              title: string;
+              /** @enum {string} */
+              visibility: "public" | "private";
+              /** @enum {string} */
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+              checksum: string | null;
+              durationSeconds: number | null;
+              processingError: string | null;
+              url: string | null;
+              urlExpiresAt: string | null;
+              variants: {
+                name: string;
+                /** @enum {string} */
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+                contentType: string;
+                width: number;
+                height: number;
+                size: number;
+                url: string;
+              }[];
+              variantError: string | null;
+              labels: {
+                name: string;
+                confidence: number;
+              }[];
+              tags: string[];
+              aiGenerated: {
+                /** @enum {string} */
+                verdict: "none" | "flagged";
+                confidence: number;
+                /** @enum {string} */
+                source: "metadata" | "classifier-text";
+                /** @enum {string} */
+                credentials: "absent" | "present-unverified";
+              } | null;
+              aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
+              profile: string;
+              profileVersion: number;
+              version: number;
+              createdBy: string;
+              createdAt: string;
+              updatedAt: string;
+            };
+            version: {
+              filename: string;
+              contentType: string;
+              size: number;
+              width: number | null;
+              height: number | null;
+              checksum: string | null;
+              durationSeconds: number | null;
+              url: string | null;
+              urlExpiresAt: string | null;
+              variants: {
+                name: string;
+                /** @enum {string} */
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+                contentType: string;
+                width: number;
+                height: number;
+                size: number;
+                url: string;
+              }[];
+              variantError: string | null;
+              labels: {
+                name: string;
+                confidence: number;
+              }[];
+              aiGenerated: {
+                /** @enum {string} */
+                verdict: "none" | "flagged";
+                confidence: number;
+                /** @enum {string} */
+                source: "metadata" | "classifier-text";
+                /** @enum {string} */
+                credentials: "absent" | "present-unverified";
+              } | null;
+              aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
+              profile: string;
+              profileVersion: number;
+              version: number;
+              createdBy: string;
+              createdAt: string;
+              /** Format: uuid */
+              attachmentId: string;
+              current: boolean;
+              /** @enum {string} */
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+              restoredFrom: number | null;
+              supersededAt: string | null;
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "media.versions.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            filename: string;
+            contentType: string;
+            size: number;
+            width: number | null;
+            height: number | null;
+            checksum: string | null;
+            durationSeconds: number | null;
+            url: string | null;
+            urlExpiresAt: string | null;
+            variants: {
+              name: string;
+              /** @enum {string} */
+              kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+              contentType: string;
+              width: number;
+              height: number;
+              size: number;
+              url: string;
+            }[];
+            variantError: string | null;
+            labels: {
+              name: string;
+              confidence: number;
+            }[];
+            aiGenerated: {
+              /** @enum {string} */
+              verdict: "none" | "flagged";
+              confidence: number;
+              /** @enum {string} */
+              source: "metadata" | "classifier-text";
+              /** @enum {string} */
+              credentials: "absent" | "present-unverified";
+            } | null;
+            aiError: string | null;
+            moderation: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              labels: {
+                name: string;
+                parent: string | null;
+                confidence: number;
+              }[];
+            } | null;
+            copyright: {
+              /** @enum {string} */
+              verdict: "passed" | "flagged" | "quarantined";
+              /** @description A 64-bit perceptual hash, 16 hex digits */
+              dhash: string;
+              match: {
+                /** Format: uuid */
+                entryId: string;
+                distance: number;
+                note: string;
+              } | null;
+              notice: {
+                copyright: string | null;
+                creator: string | null;
+                credit: string | null;
+                c2pa: boolean;
+              } | null;
+              web:
+                | {
+                    url: string;
+                    score: number;
+                  }[]
+                | null;
+            } | null;
+            profile: string;
+            profileVersion: number;
+            version: number;
+            createdBy: string;
+            createdAt: string;
+            /** Format: uuid */
+            attachmentId: string;
+            current: boolean;
+            /** @enum {string} */
+            status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+            restoredFrom: number | null;
+            supersededAt: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "media.versions.delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            version: number;
+            /** @constant */
+            deleted: true;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "media.versions.restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            attachment: {
+              /** Format: uuid */
+              id: string;
+              filename: string;
+              contentType: string;
+              size: number;
+              width: number | null;
+              height: number | null;
+              alt: string;
+              title: string;
+              /** @enum {string} */
+              visibility: "public" | "private";
+              /** @enum {string} */
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+              checksum: string | null;
+              durationSeconds: number | null;
+              processingError: string | null;
+              url: string | null;
+              urlExpiresAt: string | null;
+              variants: {
+                name: string;
+                /** @enum {string} */
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+                contentType: string;
+                width: number;
+                height: number;
+                size: number;
+                url: string;
+              }[];
+              variantError: string | null;
+              labels: {
+                name: string;
+                confidence: number;
+              }[];
+              tags: string[];
+              aiGenerated: {
+                /** @enum {string} */
+                verdict: "none" | "flagged";
+                confidence: number;
+                /** @enum {string} */
+                source: "metadata" | "classifier-text";
+                /** @enum {string} */
+                credentials: "absent" | "present-unverified";
+              } | null;
+              aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
+              profile: string;
+              profileVersion: number;
+              version: number;
+              createdBy: string;
+              createdAt: string;
+              updatedAt: string;
+            };
+            version: {
+              filename: string;
+              contentType: string;
+              size: number;
+              width: number | null;
+              height: number | null;
+              checksum: string | null;
+              durationSeconds: number | null;
+              url: string | null;
+              urlExpiresAt: string | null;
+              variants: {
+                name: string;
+                /** @enum {string} */
+                kind: "image" | "video" | "poster" | "preview" | "hls" | "sprite";
+                contentType: string;
+                width: number;
+                height: number;
+                size: number;
+                url: string;
+              }[];
+              variantError: string | null;
+              labels: {
+                name: string;
+                confidence: number;
+              }[];
+              aiGenerated: {
+                /** @enum {string} */
+                verdict: "none" | "flagged";
+                confidence: number;
+                /** @enum {string} */
+                source: "metadata" | "classifier-text";
+                /** @enum {string} */
+                credentials: "absent" | "present-unverified";
+              } | null;
+              aiError: string | null;
+              moderation: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                labels: {
+                  name: string;
+                  parent: string | null;
+                  confidence: number;
+                }[];
+              } | null;
+              copyright: {
+                /** @enum {string} */
+                verdict: "passed" | "flagged" | "quarantined";
+                /** @description A 64-bit perceptual hash, 16 hex digits */
+                dhash: string;
+                match: {
+                  /** Format: uuid */
+                  entryId: string;
+                  distance: number;
+                  note: string;
+                } | null;
+                notice: {
+                  copyright: string | null;
+                  creator: string | null;
+                  credit: string | null;
+                  c2pa: boolean;
+                } | null;
+                web:
+                  | {
+                      url: string;
+                      score: number;
+                    }[]
+                  | null;
+              } | null;
+              profile: string;
+              profileVersion: number;
+              version: number;
+              createdBy: string;
+              createdAt: string;
+              /** Format: uuid */
+              attachmentId: string;
+              current: boolean;
+              /** @enum {string} */
+              status: "pending" | "processing" | "ready" | "failed" | "quarantined";
+              restoredFrom: number | null;
+              supersededAt: string | null;
+            };
           };
         };
       };

@@ -48,6 +48,102 @@ export interface paths {
     patch: operations["content.patch.collection.id"];
     trace?: never;
   };
+  "/_support/suggest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["support.suggest"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/_support/tickets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["support.list"];
+    put?: never;
+    post: operations["support.open"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/_support/tickets/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["support.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/_support/tickets/{id}/reply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["support.reply"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/_support/tickets/{id}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["support.resolve"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/_support/tickets/{id}/rate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["support.rate"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -392,6 +488,613 @@ export interface operations {
               };
             } & {
               [key: string]: unknown;
+            };
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.suggest": {
+    parameters: {
+      query: {
+        q: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            suggestions: {
+              id: string;
+              slug: string;
+              title: string;
+              kind: string;
+              summary: string | null;
+              section: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.list": {
+    parameters: {
+      query?: {
+        status?: "open" | "pending" | "on_hold" | "resolved" | "closed";
+        limit?: number;
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            tickets: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
+            }[];
+            total: number;
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          subject?: string;
+          body: string;
+          email?: string;
+          /** @default null */
+          name?: string | null;
+          /**
+           * @default question
+           * @enum {string}
+           */
+          kind?: "question" | "bug" | "billing" | "incident" | "request";
+          /** @default [] */
+          attachments?: string[];
+          /**
+           * @default api
+           * @enum {string}
+           */
+          channel?: "widget" | "api";
+        };
+      };
+    };
+    responses: {
+      /** @description ok */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ticket: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
+            };
+            messages: {
+              id: string;
+              /** @enum {string} */
+              kind: "reply" | "note" | "requester" | "system";
+              body: string;
+              /** @enum {string} */
+              via: "agent" | "requester" | "email" | "system";
+              attachments: string[];
+              createdAt: string;
+            }[];
+            suggestions: {
+              id: string;
+              slug: string;
+              title: string;
+              kind: string;
+              summary: string | null;
+              section: string | null;
+            }[];
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ticket: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
+            };
+            messages: {
+              id: string;
+              /** @enum {string} */
+              kind: "reply" | "note" | "requester" | "system";
+              body: string;
+              /** @enum {string} */
+              via: "agent" | "requester" | "email" | "system";
+              attachments: string[];
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.reply": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          body: string;
+          /** @default [] */
+          attachments?: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ticket: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
+            };
+            messages: {
+              id: string;
+              /** @enum {string} */
+              kind: "reply" | "note" | "requester" | "system";
+              body: string;
+              /** @enum {string} */
+              via: "agent" | "requester" | "email" | "system";
+              attachments: string[];
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ticket: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
+            };
+            messages: {
+              id: string;
+              /** @enum {string} */
+              kind: "reply" | "note" | "requester" | "system";
+              body: string;
+              /** @enum {string} */
+              via: "agent" | "requester" | "email" | "system";
+              attachments: string[];
+              createdAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description error */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            error: string;
+            code: string;
+            issues?: {
+              field: string;
+              /** @enum {string} */
+              constraint:
+                | "type"
+                | "required"
+                | "required_if"
+                | "min"
+                | "max"
+                | "pattern"
+                | "enum"
+                | "unique"
+                | "computed"
+                | "unknown_field"
+                | "ref_missing";
+              limit?: number | string;
+              allowed?: string[];
+              pattern?: string;
+              hint: string;
+            }[];
+          };
+        };
+      };
+    };
+  };
+  "support.rate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          score: number;
+          /** @default null */
+          comment?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description ok */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            ticket: {
+              id: string;
+              number: number | null;
+              subject: string;
+              /** @enum {string} */
+              status: "open" | "pending" | "on_hold" | "resolved" | "closed";
+              /** @enum {string} */
+              kind: "question" | "bug" | "billing" | "incident" | "request";
+              /** @enum {string} */
+              channel: "form" | "manual" | "email" | "widget" | "api" | "platform";
+              mergedInto: string | null;
+              followUpOf: string | null;
+              csat: {
+                score: number;
+                comment: string | null;
+                /** Format: date-time */
+                at: string;
+              } | null;
+              lastActivityAt: string;
+              createdAt: string;
             };
           };
         };

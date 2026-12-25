@@ -17,6 +17,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/groups/{group}/query": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Search every index of a group at once, e.g. a site search over pages, products and posts. Answers one block per member in the group's order, each with its heading, total and hits (label, identifier, document). Each member runs search.query with its own limit (`limit` overrides them all) under the caller's read scope; semantic mode needs vectors on every member. */
+    post: operations["search.groups.query"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/indexes/{name}/documents": {
     parameters: {
       query?: never;
@@ -116,6 +133,8 @@ export interface operations {
           "application/json": {
             hits: {
               id: string;
+              label: string;
+              identifier: string | null;
               score: number;
               document: {
                 [key: string]: unknown;
@@ -128,6 +147,101 @@ export interface operations {
               values: {
                 value: string;
                 count: number;
+              }[];
+            }[];
+            expanded: {
+              [key: string]: string[];
+            };
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "search.groups.query": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @default  */
+          q?: string;
+          /**
+           * @default keyword
+           * @enum {string}
+           */
+          mode?: "keyword" | "semantic";
+          /** @default false */
+          exact?: boolean;
+          limit?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            groups: {
+              index: string;
+              /** @enum {string} */
+              source: "content" | "media" | "catalog" | "custom";
+              collection: string | null;
+              title: string;
+              total: number;
+              hits: {
+                id: string;
+                label: string;
+                identifier: string | null;
+                score: number;
+                document: {
+                  [key: string]: unknown;
+                };
+                sourceRef: string | null;
               }[];
             }[];
             expanded: {

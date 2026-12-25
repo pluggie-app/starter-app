@@ -162,7 +162,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record an order's payment and sell its held stock. A lapsed hold is held again; stock gone by then marks the order oversold rather than refusing the payment. Paying again with the same ref is a no-op. */
+    /** Record an order's payment and sell its held stock. A lapsed hold is held again; stock gone by then marks the order oversold rather than refusing the payment. Paying again with the same ref is a no-op. A checkout's order is settled by its payment and is refused here. */
     post: operations["commerce.orders.markPaid"];
     delete?: never;
     options?: never;
@@ -179,7 +179,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel an unpaid order and give its held stock back. A paid order is refunded instead. */
+    /** Cancel an unpaid order and give its held stock back. A paid order is refunded instead; a checkout's order is canceled when its checkout expires, and is refused here. */
     post: operations["commerce.orders.cancel"];
     delete?: never;
     options?: never;
@@ -272,6 +272,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/orders/{order}/returns/{id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve a requested return so its units can be received. Approving it again is a no-op. */
+    post: operations["commerce.returns.approve"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/returns/{id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn down a requested or approved return that was not received yet; its units no longer count as asked back. Rejecting it again is a no-op. */
+    post: operations["commerce.returns.reject"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/orders/{order}/returns/{id}/receive": {
     parameters: {
       query?: never;
@@ -281,8 +315,25 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Take a return in and put its units back in stock through Catalog (reason code returned, once per return line). Receiving it again is a no-op. */
+    /** Take an approved return in and put its units back in stock through Catalog (reason code returned, once per return line). Receiving it again is a no-op. */
     post: operations["commerce.returns.receive"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/orders/{order}/returns/{id}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund a received return through Payments, once: its lines' paid net (discounts taken off, tax on them added) from the order's frozen pricing, never more than the payment captured less earlier refunds (E_REFUND_EXCEEDS). The return turns refunded, and commerce.return.refunded and commerce.order.refunded are published, when Payments confirms; asking again returns the same refund. */
+    post: operations["commerce.returns.refund"];
     delete?: never;
     options?: never;
     head?: never;
@@ -368,6 +419,125 @@ export interface paths {
     put?: never;
     /** Choose a shipping method for a cart and save its address. The method must be one the cart is offered there; its price joins the totals and feeds shipping discounts. Placing re-checks it (E_VALIDATION when it no longer applies). */
     post: operations["commerce.carts.chooseShipping"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start checkout on a cart: a session that holds the shopper's email and shipping address for 15 minutes. A cart has one live session; opening it again returns that one. Then commerce.checkout.complete. */
+    post: operations["commerce.checkout.open"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Change an open checkout's email or shipping address; each change gives it 15 more minutes. A checkout awaiting payment is fixed (E_CONFLICT); a lapsed one is E_CHECKOUT_EXPIRED. */
+    post: operations["commerce.checkout.update"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Freeze the cart into a pending order and hold its discounts, its stock, its gift cards and store credit, and a payment for what they leave; answers the payment's clientSecret for the shopper to confirm it. An order they cover in full is paid at once, with no payment. The paid event places and pays the order; a declined payment reopens the checkout, so complete it again. E_MERCHANT_NOT_READY when the store cannot take payments, E_DISCOUNT_EXHAUSTED, E_INSUFFICIENT_STOCK or E_INSUFFICIENT_FUNDS before any payment, E_CHECKOUT_EXPIRED once it lapsed. Completing again resumes an interrupted attempt. */
+    post: operations["commerce.checkout.complete"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}/view": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read a checkout with its status (open, awaiting_payment, completed or expired), its order and its payment id: poll it after confirming the payment. */
+    post: operations["commerce.checkout.get"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}/gift-cards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pay part or all of an open checkout with a gift card; up to 5 cards. complete holds min(balance, what is left) on each in order, and Payments charges only the rest. An unknown code is E_NOT_FOUND; a disabled or expired card E_CONFLICT; a card in another currency E_VALIDATION. Answers the checkout and the card's last4 and balance. */
+    post: operations["commerce.checkout.applyGiftCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}/gift-cards/{giftCard}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a gift card off an open checkout. */
+    post: operations["commerce.checkout.removeGiftCard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/checkouts/{id}/store-credit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pay an open checkout with the signed-in customer's store credit first (use true), or stop (use false). A guest checkout cannot (E_VALIDATION). Answers the checkout and, when on, the credit balance. */
+    post: operations["commerce.checkout.useStoreCredit"];
     delete?: never;
     options?: never;
     head?: never;
@@ -483,8 +653,10 @@ export interface components {
        */
       status: "pending" | "placed" | "canceled";
       /** @enum {string} */
-      paymentState: "unpaid" | "paid";
+      paymentState: "unpaid" | "paid" | "partially_refunded" | "refunded";
       paymentRef?: string | null;
+      /** @description Minor units Payments has refunded on the order's payment */
+      refunded?: number;
       /** @description Paid after its stock was gone: restock or refund it */
       oversold: boolean;
       reservation?: {
@@ -518,6 +690,10 @@ export interface components {
         price: number;
         discounts?: Record<string, never>[];
       };
+      /** @description Gift cards and store credit paying for it */
+      tenders: components["schemas"]["Tender"][];
+      /** @description The total less what the tenders pay: what Payments charges */
+      amountDue: number;
     };
     Address: {
       name: string;
@@ -567,9 +743,23 @@ export interface components {
       }[];
       reason?: string | null;
       /** @enum {string} */
-      status: "requested" | "received";
+      status: "requested" | "approved" | "received" | "refunded" | "rejected";
       createdAt: number;
       receivedAt?: number | null;
+      approvedAt?: number | null;
+      rejectedAt?: number | null;
+      /** @description Why it was turned down */
+      rejection?: string | null;
+      /** @description The refund asked of Payments once the return is refunded; null before */
+      refund?: {
+        /** @description Payments' refund id */
+        id?: string | null;
+        /** @description Minor units: the lines' paid net, plus the shipping when included */
+        amount: number;
+        /** @description Whether the order's shipping is in the amount */
+        shipping: boolean;
+        refundedAt?: number | null;
+      } | null;
     };
     PickList: {
       fulfilment: string;
@@ -766,6 +956,119 @@ export interface components {
       name: string;
       /** @description Minor units, for this cart now */
       price: number;
+    };
+    CheckoutSession: {
+      id: string;
+      cartId: string;
+      /** @description The signed-in user whose cart it is; null for a guest */
+      subject?: string | null;
+      email?: string | null;
+      shippingAddress?: components["schemas"]["Address"] | null;
+      /**
+       * @description open: details can change; awaiting_payment: discounts, stock and a payment are held; completed: the order is paid; expired: everything held was given back
+       * @enum {string}
+       */
+      status: "open" | "awaiting_payment" | "completed" | "expired";
+      /** @description Counts up each time a payment fails or is refused and the checkout reopens */
+      attempt: number;
+      /** @description The pending order complete froze the cart into */
+      orderId?: string | null;
+      /** @description The Payments payment of the attempt in flight */
+      paymentId?: string | null;
+      /** @description Epoch ms; after it the sweep gives every hold back */
+      expiresAt: number;
+      version: number;
+      createdAt: number;
+      updatedAt: number;
+      completedAt?: number | null;
+      /** @description Ids of the gift cards applied, in the order they pay */
+      giftCards?: string[];
+      /** @description The signed-in customer's store credit pays what the gift cards leave */
+      storeCredit?: boolean;
+    };
+    Checkout: {
+      checkout: components["schemas"]["CheckoutSession"];
+      order: components["schemas"]["Order"] | null;
+      /** @description From complete only */
+      payment: {
+        id: string;
+        /** @description For the processor's payment form; with the fake processor, confirm with payments.payments.confirm instead */
+        clientSecret: string;
+        /** @description Payments' status, such as requires_method */
+        status: string;
+      } | null;
+      /** @description From applyGiftCard only: the card just applied */
+      giftCard?: {
+        id: string;
+        last4: string;
+        balance: number;
+      };
+      /** @description From useStoreCredit when turned on */
+      storeCredit?: components["schemas"]["StoreCredit"];
+    };
+    TaxRate: {
+      country: string;
+      /** @description Absent for a country-wide rate */
+      region?: string;
+      taxClass: string;
+      bps: number;
+      name: string;
+    };
+    TaxRateList: {
+      rates: components["schemas"]["TaxRate"][];
+    };
+    TaxRateRemoved: {
+      removed: boolean;
+    };
+    TaxSettings: {
+      /** @enum {string} */
+      mode: "exclusive" | "inclusive";
+      origin: {
+        country?: string;
+        region?: string;
+      } | null;
+    };
+    GiftCard: {
+      id: string;
+      /** @description The code's last four symbols, to tell cards apart */
+      last4: string;
+      currency: string;
+      /** @description Minor units issued */
+      amount: number;
+      /**
+       * @description issuing: being funded; active: can pay; disabled: stopped by the merchant; void: its funding failed, it never held money
+       * @enum {string}
+       */
+      status: "issuing" | "active" | "disabled" | "void";
+      /** @description Epoch ms; after it the card cannot pay */
+      expiresAt: number | null;
+      note: string | null;
+      /** @description Minor units it can still pay, after holds of checkouts in progress; null when not read */
+      balance: number | null;
+      /** @description From issue only: the only time it is shown */
+      code?: string;
+      createdAt: number;
+      updatedAt: number;
+    };
+    StoreCredit: {
+      subject: string;
+      currency: string;
+      /** @description Minor units the customer can still spend */
+      balance: number;
+    };
+    Tender: {
+      /** @enum {string} */
+      kind: "gift_card" | "store_credit";
+      /** @description The gift card's id; null for store credit */
+      giftCard: string | null;
+      last4: string | null;
+      /** @description Minor units it pays */
+      amount: number;
+      /**
+       * @description held while payment is pending; captured once the order is paid
+       * @enum {string}
+       */
+      state: "planned" | "held" | "captured";
     };
   };
   responses: never;
@@ -2402,6 +2705,171 @@ export interface operations {
       };
     };
   };
+  "commerce.returns.approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description The approved return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Return"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The return is not requested or approved, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.returns.reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Why it was turned down, shown on the return */
+          reason?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The rejected return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Return"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The return was already received, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   "commerce.returns.receive": {
     parameters: {
       query?: never;
@@ -2468,7 +2936,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description Nothing left to ship or return, a status moving back, not enough stock, or the order changed meanwhile */
+      /** @description The return is not approved, not enough stock, or the order changed meanwhile */
       409: {
         headers: {
           [name: string]: unknown;
@@ -2478,6 +2946,108 @@ export interface operations {
         };
       };
       /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.returns.refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        order: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description Give the order's shipping (net of its discount, with its tax) back too, in the first return that asks; false by default */
+          includeShipping?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description The return with its refund recorded; it turns refunded when Payments confirms */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Return"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such order or return */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The return is not received, the order was not paid through checkout, the payment cannot be refunded, or the order changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The refund is more than what is left to refund on the payment (E_REFUND_EXCEEDS); details.remaining says how much is left */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Payments failed */
       502: {
         headers: {
           [name: string]: unknown;
@@ -2981,6 +3551,653 @@ export interface operations {
         };
       };
       /** @description Catalog failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.open": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The cart's id */
+          cart: string;
+          /** @description A guest cart's token, from create; not needed for a signed-in user's own cart */
+          token?: string;
+          /** @description Where order mail and the payment receipt go; complete needs it */
+          email?: string;
+          shippingAddress?: {
+            name: string;
+            line1: string;
+            line2?: string;
+            city: string;
+            region?: string;
+            postalCode?: string;
+            /** @description ISO 3166-1 alpha-2 */
+            country: string;
+            phone?: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout, new or the one already on the cart */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such cart */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The cart is being placed, or its last checkout is still settling a payment */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Checkout is not wired to Payments */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+          /** @description Where order mail and the payment receipt go; complete needs it */
+          email?: string;
+          shippingAddress?: {
+            name: string;
+            line1: string;
+            line2?: string;
+            city: string;
+            region?: string;
+            postalCode?: string;
+            /** @description ISO 3166-1 alpha-2 */
+            country: string;
+            phone?: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Awaiting payment (fixed), expired (E_CHECKOUT_EXPIRED), or changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout awaiting payment, its order and the payment to confirm; completed with no payment when gift cards and credit cover it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout or cart */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_CHECKOUT_EXPIRED, E_MERCHANT_NOT_READY (details.requirements), E_DISCOUNT_EXHAUSTED (details.limit), E_INSUFFICIENT_STOCK, E_INSUFFICIENT_FUNDS (a gift card or credit spent elsewhere), a disabled or expired gift card, or changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A SKU has no price in the cart's currency and channel */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Catalog, Ledger or Payments failed; complete again to resume */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout and its order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.applyGiftCard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+          /** @description As printed; case, spaces and hyphens do not matter */
+          code: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout and the card applied */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout or gift card code */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description A disabled or expired card; or the checkout is not open, expired (E_CHECKOUT_EXPIRED) or changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Ledger failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.removeGiftCard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        giftCard: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout, or the card is not on it */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not open (fixed), expired (E_CHECKOUT_EXPIRED), or changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "commerce.checkout.useStoreCredit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A guest checkout's token: the token of its cart */
+          token?: string;
+          use: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout and, when on, the credit balance */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Checkout"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not allowed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No such checkout */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not open (fixed), expired (E_CHECKOUT_EXPIRED), or changed meanwhile */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Ledger failed */
       502: {
         headers: {
           [name: string]: unknown;
