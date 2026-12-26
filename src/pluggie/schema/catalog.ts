@@ -347,7 +347,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Every taxonomy: the built-ins category (hierarchical, many per product, kept by catalog.categories), brand, manufacturer (one per product) and tags (many), then custom ones by key. */
+    /** Every taxonomy: the built-ins category (hierarchical, many per product; catalog.categories.* also reads it), brand, manufacturer (one per product) and tags (many), then custom ones by key. */
     get: operations["catalog.taxonomies.list"];
     put?: never;
     post?: never;
@@ -400,6 +400,40 @@ export interface paths {
     };
     /** A taxonomy's terms in path order. Give a parent for its direct children, or a product for the terms it holds. */
     get: operations["catalog.terms.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies/{taxonomy}/terms/{key}/products": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Products holding a term, newest first. Set descendants to include the terms below it. */
+    get: operations["catalog.terms.products"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/taxonomies/{taxonomy}/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Facet counts: for each term of a taxonomy, how many products matching the filters hold it or a term below it (each product once). Same filters as catalog.products.list; terms no product holds are left out. */
+    get: operations["catalog.terms.counts"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2492,6 +2526,7 @@ export interface operations {
         };
         content: {
           "application/json": {
+            id: string;
             taxonomy: string;
             key: string;
             name: {
@@ -2566,6 +2601,7 @@ export interface operations {
         content: {
           "application/json": {
             items: {
+              id: string;
               taxonomy: string;
               key: string;
               name: {
@@ -2577,6 +2613,146 @@ export interface operations {
               position: number;
               /** Format: date-time */
               updatedAt: string;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.terms.products": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        descendants?: boolean | ("true" | "false");
+      };
+      header?: never;
+      path: {
+        taxonomy: string;
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              handle: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "catalog.terms.counts": {
+    parameters: {
+      query?: {
+        status?: "draft" | "active" | "archived";
+        type?: string;
+        channel?: string;
+        kind?: "simple" | "variable" | "grouped" | "bundle";
+        filterTaxonomy?: string;
+        filterTerm?: string;
+      };
+      header?: never;
+      path: {
+        taxonomy: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              key: string;
+              path: string;
+              count: number;
             }[];
           };
         };

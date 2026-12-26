@@ -227,7 +227,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -289,7 +290,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -367,7 +369,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -438,7 +441,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -515,7 +519,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -579,7 +584,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -658,7 +664,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -772,7 +779,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -858,7 +866,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -952,7 +961,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -1038,7 +1048,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -1122,7 +1133,8 @@ export interface operations {
                 | "unique"
                 | "computed"
                 | "unknown_field"
-                | "ref_missing";
+                | "ref_missing"
+                | "hidden";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
