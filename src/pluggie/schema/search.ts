@@ -9,7 +9,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Search one index. Keyword mode is full text in the index's language with typo tolerance (unknown words also match close indexed words, listed in `expanded`; `exact` turns it off) and synonyms. Semantic mode ranks by embedding similarity (vectors on). Filters narrow by facet values; facets are counted over every match, not only the page. A call for an end user (X-User-Token or a narrowed token) sees only public documents and those whose readers its `search:role:<role>:read` grants name. */
+    /** Search one index. Keyword mode is full text in the index's language with typo tolerance (unknown words also match close indexed words, listed in `expanded`; `exact` turns it off) and synonyms. Semantic mode ranks by embedding similarity (vectors on). Hybrid mode fuses both by reciprocal rank (k=60, vectors on, no facet counts, limit + offset at most 500); each hit carries its keywordScore and semanticScore, and total counts the fused candidates. Filters narrow by facet values; facets are counted over every match, not only the page. A call for an end user (X-User-Token or a narrowed token) sees only public documents and those whose readers its `search:role:<role>:read` grants name. */
     post: operations["search.query"];
     delete?: never;
     options?: never;
@@ -113,7 +113,7 @@ export interface operations {
            * @default keyword
            * @enum {string}
            */
-          mode?: "keyword" | "semantic";
+          mode?: "keyword" | "semantic" | "hybrid";
           /** @default 20 */
           limit?: number;
           /** @default 0 */
@@ -140,6 +140,8 @@ export interface operations {
                 [key: string]: unknown;
               };
               sourceRef: string | null;
+              keywordScore?: number;
+              semanticScore?: number;
             }[];
             total: number;
             facets: {
@@ -211,7 +213,7 @@ export interface operations {
            * @default keyword
            * @enum {string}
            */
-          mode?: "keyword" | "semantic";
+          mode?: "keyword" | "semantic" | "hybrid";
           /** @default false */
           exact?: boolean;
           /** @default true */
@@ -246,6 +248,8 @@ export interface operations {
                   [key: string]: unknown;
                 };
                 sourceRef: string | null;
+                keywordScore?: number;
+                semanticScore?: number;
                 subtitle: string | null;
                 image: string | null;
                 url: string | null;
