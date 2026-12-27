@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Search every index of a group at once, e.g. a site search over pages, products and posts. Answers one block per member in the group's order, each with its heading, total and hits (label, identifier, document). Each member runs search.query with its own limit (`limit` overrides them all) under the caller's read scope; semantic mode needs vectors on every member. */
+    /** Search every index of a group at once, e.g. a site search over pages, products and posts, or the results of a search box. Answers one block per member in the group's order, each with its heading, total and hits (label, identifier, subtitle, image, url, badge from the member's `slots`, `highlights` of the matched characters, document). Each member runs search.query with its own limit (`limit` overrides them all) under the caller's read scope; semantic mode needs vectors on every member. `prefix` (on by default) also matches words that start with the last word typed. `members` narrows to some of the group's indexes; with exactly one, `limit` may go up to 100 and a block's `cursor` pages through it ("see all"). */
     post: operations["search.groups.query"];
     delete?: never;
     options?: never;
@@ -214,7 +214,11 @@ export interface operations {
           mode?: "keyword" | "semantic";
           /** @default false */
           exact?: boolean;
+          /** @default true */
+          prefix?: boolean;
           limit?: number;
+          members?: string[];
+          cursor?: string;
         };
       };
     };
@@ -242,7 +246,22 @@ export interface operations {
                   [key: string]: unknown;
                 };
                 sourceRef: string | null;
+                subtitle: string | null;
+                image: string | null;
+                url: string | null;
+                badge: string | null;
+                highlights: {
+                  label: {
+                    start: number;
+                    end: number;
+                  }[];
+                  subtitle: {
+                    start: number;
+                    end: number;
+                  }[];
+                };
               }[];
+              cursor: string | null;
             }[];
             expanded: {
               [key: string]: string[];

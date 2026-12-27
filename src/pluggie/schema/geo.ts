@@ -92,7 +92,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List places, newest first, optionally only those carrying `tag`. Pass `next` from a page as `after` for the following one. */
+    /** List places, newest first, optionally only those carrying `tag` or in a group (`groupId`, subgroups included). Pass `next` from a page as `after` for the following one. */
     get: operations["geo.places.list"];
     put?: never;
     /** Create a place: a named point with an optional address, tags and metadata. Give a location, an address to geocode, or both (a given location wins). `ref` is the caller's own id for it (a Content entry, a store), unique per environment. */
@@ -118,7 +118,7 @@ export interface paths {
     delete: operations["geo.places.delete"];
     options?: never;
     head?: never;
-    /** Change a place. A field left out keeps its value; null clears ref or address. A new address without a new location is geocoded again. */
+    /** Change a place. A field left out keeps its value; null clears ref, address or group. A new address without a new location is geocoded again. */
     patch: operations["geo.places.update"];
     trace?: never;
   };
@@ -133,6 +133,74 @@ export interface paths {
     get: operations["geo.places.lookup"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List place groups by slug, each with its parent and place count. Pass `next` from a page as `after` for the following one. */
+    get: operations["geo.groups.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one place group by slug, with the count of places directly in it. */
+    get: operations["geo.groups.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{slug}/places": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put up to 500 places into a group, taking each out of the group it was in. `updated` counts the places that exist; an unknown id is skipped. */
+    post: operations["geo.groups.add-places"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/groups/{slug}/places/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take up to 500 places out of a group, leaving them ungrouped. A place not directly in this group is left as it is. `updated` counts the places removed. */
+    post: operations["geo.groups.remove-places"];
     delete?: never;
     options?: never;
     head?: never;
@@ -233,6 +301,11 @@ export interface operations {
           radiusM: number;
           /** @description a place must carry every tag */
           tags?: string[];
+          /**
+           * Format: uuid
+           * @description only places in this group or a subgroup of it
+           */
+          groupId?: string;
           /** @default 20 */
           limit?: number;
         };
@@ -264,6 +337,7 @@ export interface operations {
                 postcode?: string;
                 country?: string;
               } | null;
+              groupId: string | null;
               tags: string[];
               metadata: {
                 [key: string]: string;
@@ -646,6 +720,7 @@ export interface operations {
     parameters: {
       query?: {
         tag?: string;
+        groupId?: string;
         limit?: number;
         after?: string;
       };
@@ -680,6 +755,7 @@ export interface operations {
                 postcode?: string;
                 country?: string;
               } | null;
+              groupId: string | null;
               tags: string[];
               metadata: {
                 [key: string]: string;
@@ -743,6 +819,11 @@ export interface operations {
         "application/json": {
           name: string;
           ref?: string;
+          /**
+           * Format: uuid
+           * @description the group the place belongs to
+           */
+          groupId?: string;
           /** @description left out: the address is geocoded */
           location?: {
             /** @description latitude, WGS 84 degrees */
@@ -791,6 +872,7 @@ export interface operations {
               postcode?: string;
               country?: string;
             } | null;
+            groupId: string | null;
             tags: string[];
             metadata: {
               [key: string]: string;
@@ -884,6 +966,7 @@ export interface operations {
               postcode?: string;
               country?: string;
             } | null;
+            groupId: string | null;
             tags: string[];
             metadata: {
               [key: string]: string;
@@ -1022,6 +1105,7 @@ export interface operations {
             postcode?: string;
             country?: string;
           } | null;
+          groupId?: string | null;
           tags?: string[];
           metadata?: {
             [key: string]: string;
@@ -1054,6 +1138,7 @@ export interface operations {
               postcode?: string;
               country?: string;
             } | null;
+            groupId: string | null;
             tags: string[];
             metadata: {
               [key: string]: string;
@@ -1138,6 +1223,7 @@ export interface operations {
               postcode?: string;
               country?: string;
             } | null;
+            groupId: string | null;
             tags: string[];
             metadata: {
               [key: string]: string;
@@ -1146,6 +1232,284 @@ export interface operations {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.groups.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        after?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              slug: string;
+              name: string;
+              colour: string | null;
+              icon: string | null;
+              parentId: string | null;
+              /** @description places directly in this group, not in its subgroups */
+              placeCount: number;
+              /** Format: date-time */
+              createdAt: string;
+              /** Format: date-time */
+              updatedAt: string;
+            }[];
+            next: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.groups.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            slug: string;
+            name: string;
+            colour: string | null;
+            icon: string | null;
+            parentId: string | null;
+            /** @description places directly in this group, not in its subgroups */
+            placeCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.groups.add-places": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          placeIds: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            updated: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.groups.remove-places": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          placeIds: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            updated: number;
           };
         };
       };
