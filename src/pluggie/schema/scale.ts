@@ -9,7 +9,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record one event on a meter; answers duplicate (filter) or allowed and remaining (limit). */
+    /** Record one event on a meter; answers duplicate (filter) or allowed and remaining (limit), with a lease for a concurrency limit. */
     post: operations["scale.meter.add"];
     delete?: never;
     options?: never;
@@ -43,8 +43,76 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Read a meter's merged answer over a time range, optionally for one tag or key. */
+    /** Read a meter's merged answer over a time range, for one tag or key, or for each value of a tag. */
     post: operations["scale.meter.query"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meters/{name}/remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a key out of a deletable filter. Remove only keys that were added, as often as they were added, with the same tags. */
+    post: operations["scale.meter.remove"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meters/{name}/release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give back a slot of a concurrency limit before its lease ends. */
+    post: operations["scale.meter.release"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ingest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record one event on up to 10 meters in one step: all of them or none. Takes no limit meters. */
+    post: operations["scale.ingest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/combine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Count the ids in an AND, OR and NOT combination of up to 8 bitmap meters or time ranges. */
+    post: operations["scale.combine"];
     delete?: never;
     options?: never;
     head?: never;
@@ -81,9 +149,9 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** @description The item: a visitor, a page, an id, or the caller of a limit */
+          /** @description The item: a visitor, a page, an id (bitmap: a whole number), or the caller of a limit */
           key?: string;
-          /** @description A count, a measurement or a token cost, by kind */
+          /** @description A count, a measurement or a token cost, by kind; for a bitmap 1 sets the id and 0 clears it */
           value?: number;
           /** @description Up to 4 tag name to value pairs */
           tags?: {
@@ -122,7 +190,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_PLAN_LIMIT: the plan's meter count is reached */
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
       402: {
         headers: {
           [name: string]: unknown;
@@ -149,7 +217,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_METER_CONFLICT: the meter exists with another kind or window */
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
       409: {
         headers: {
           [name: string]: unknown;
@@ -160,6 +228,15 @@ export interface operations {
       };
       /** @description E_ENGINE: the data engine is down */
       502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -191,9 +268,9 @@ export interface operations {
       content: {
         "application/json": {
           events: {
-            /** @description The item: a visitor, a page, an id, or the caller of a limit */
+            /** @description The item: a visitor, a page, an id (bitmap: a whole number), or the caller of a limit */
             key?: string;
-            /** @description A count, a measurement or a token cost, by kind */
+            /** @description A count, a measurement or a token cost, by kind; for a bitmap 1 sets the id and 0 clears it */
             value?: number;
             /** @description Up to 4 tag name to value pairs */
             tags?: {
@@ -233,7 +310,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_PLAN_LIMIT: the plan's meter count is reached */
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
       402: {
         headers: {
           [name: string]: unknown;
@@ -260,7 +337,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_METER_CONFLICT: the meter exists with another kind or window */
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
       409: {
         headers: {
           [name: string]: unknown;
@@ -271,6 +348,15 @@ export interface operations {
       };
       /** @description E_ENGINE: the data engine is down */
       502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -307,9 +393,11 @@ export interface operations {
           to?: number;
           /** @description name=value: read that tag's series */
           tag?: string;
-          /** @description The item to look up (filter, limit, top count) */
+          /** @description A declared tag: one answer for each of its values, up to limit (default 50, at most 200). complete is false when there are more */
+          by?: string;
+          /** @description The item to look up (filter, limit, bitmap, top count) */
           key?: string;
-          /** @description How many ranked keys (top) */
+          /** @description How many ranked keys (top), or how many groups with by */
           limit?: number;
           /** @description Between 0 and 1 */
           quantiles?: number[];
@@ -344,7 +432,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_PLAN_LIMIT: the plan's meter count is reached */
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
       402: {
         headers: {
           [name: string]: unknown;
@@ -371,7 +459,7 @@ export interface operations {
           "application/json": components["schemas"]["Error"];
         };
       };
-      /** @description E_METER_CONFLICT: the meter exists with another kind or window */
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
       409: {
         headers: {
           [name: string]: unknown;
@@ -382,6 +470,489 @@ export interface operations {
       };
       /** @description E_ENGINE: the data engine is down */
       502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scale.meter.remove": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The key to take out */
+          key: string;
+          /** @description The tags the key was added with */
+          tags?: {
+            [key: string]: string;
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      /** @description E_VALIDATION or E_RANGE_TOO_LARGE: the input does not fit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_NOT_FOUND: no such meter or preset */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE: the data engine is down */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scale.meter.release": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The caller the slot was taken for */
+          key: string;
+          /** @description The lease the add answered */
+          lease: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      /** @description E_VALIDATION or E_RANGE_TOO_LARGE: the input does not fit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_NOT_FOUND: no such meter or preset */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE: the data engine is down */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scale.ingest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description The item, for every meter that does not name its own */
+          key?: string;
+          /** @description The value, for every meter that does not name its own */
+          value?: number;
+          /** @description Up to 4 tag name to value pairs */
+          tags?: {
+            [key: string]: string;
+          };
+          /** @description Epoch milliseconds; defaults to now */
+          at?: number;
+          meters: {
+            /** @description The meter's name */
+            name: string;
+            /** @description In place of the event's key */
+            key?: string;
+            /** @description In place of the event's value */
+            value?: number;
+            /** @description In place of the event's tags */
+            tags?: {
+              [key: string]: string;
+            };
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      /** @description E_VALIDATION or E_RANGE_TOO_LARGE: the input does not fit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_NOT_FOUND: no such meter or preset */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE: the data engine is down */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scale.combine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          op: "and" | "or";
+          sets: {
+            /** @description The meter's name */
+            name: string;
+            /** @description Epoch ms, start of the range */
+            from?: number;
+            /** @description Epoch ms, end of the range */
+            to?: number;
+            /** @description name=value: read that tag's series */
+            tag?: string;
+            /** @description Take the ids that are not in this set; needs op and, and one set without it */
+            not?: boolean;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
+        };
+      };
+      /** @description E_VALIDATION or E_RANGE_TOO_LARGE: the input does not fit */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_PLAN_LIMIT: the plan's meter count or memory is reached; details name the limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_NOT_FOUND: no such meter or preset */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_METER_CONFLICT: the meter exists with another kind, window or algorithm */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE: the data engine is down */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_ENGINE_FULL: the data engine is out of memory. E_ENGINE_RESTORING: it is loading its last snapshot, try again shortly */
+      503: {
         headers: {
           [name: string]: unknown;
         };
