@@ -17,6 +17,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/me/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Change the signed-in user's own password, or set a first one on an account that has none (then the sign-in must be at most 10 minutes old). Ends every other session and mails a notice. Open to a publishable key; needs X-User-Token. */
+    post: operations["auth.password.change"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/me/mfa/totp": {
     parameters: {
       query?: never;
@@ -139,6 +156,72 @@ export interface operations {
       };
       /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "auth.password.change": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          refreshToken: string;
+          currentPassword?: string;
+          newPassword: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            email: string | null;
+            emailVerified: boolean;
+            name: string | null;
+            /** @enum {string} */
+            status: "active" | "disabled";
+            providers: string[];
+            mfa: boolean;
+            lastSignInAt: string | null;
+            createdAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
         headers: {
           [name: string]: unknown;
         };

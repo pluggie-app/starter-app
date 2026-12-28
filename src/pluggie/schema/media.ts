@@ -293,6 +293,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               tags: string[];
               aiGenerated: {
                 /** @enum {string} */
@@ -312,6 +316,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -458,6 +466,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             tags: string[];
             aiGenerated: {
               /** @enum {string} */
@@ -477,6 +489,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -624,6 +640,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             tags: string[];
             aiGenerated: {
               /** @enum {string} */
@@ -643,6 +663,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -788,6 +812,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               tags: string[];
               aiGenerated: {
                 /** @enum {string} */
@@ -807,6 +835,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -940,6 +972,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             tags: string[];
             aiGenerated: {
               /** @enum {string} */
@@ -959,6 +995,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -1082,6 +1122,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             tags: string[];
             aiGenerated: {
               /** @enum {string} */
@@ -1101,6 +1145,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -1295,6 +1343,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             tags: string[];
             aiGenerated: {
               /** @enum {string} */
@@ -1314,6 +1366,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -1565,6 +1621,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               aiGenerated: {
                 /** @enum {string} */
                 verdict: "none" | "flagged";
@@ -1583,6 +1643,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -1726,6 +1790,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               tags: string[];
               aiGenerated: {
                 /** @enum {string} */
@@ -1745,6 +1813,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -1802,6 +1874,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               aiGenerated: {
                 /** @enum {string} */
                 verdict: "none" | "flagged";
@@ -1820,6 +1896,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -1942,6 +2022,10 @@ export interface operations {
               name: string;
               confidence: number;
             }[];
+            labelsSource: {
+              provider: string;
+              modelVersion: string | null;
+            } | null;
             aiGenerated: {
               /** @enum {string} */
               verdict: "none" | "flagged";
@@ -1960,6 +2044,10 @@ export interface operations {
                 parent: string | null;
                 confidence: number;
               }[];
+              source?: {
+                provider: string;
+                modelVersion: string | null;
+              };
             } | null;
             copyright: {
               /** @enum {string} */
@@ -2155,6 +2243,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               tags: string[];
               aiGenerated: {
                 /** @enum {string} */
@@ -2174,6 +2266,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
@@ -2231,6 +2327,10 @@ export interface operations {
                 name: string;
                 confidence: number;
               }[];
+              labelsSource: {
+                provider: string;
+                modelVersion: string | null;
+              } | null;
               aiGenerated: {
                 /** @enum {string} */
                 verdict: "none" | "flagged";
@@ -2249,6 +2349,10 @@ export interface operations {
                   parent: string | null;
                   confidence: number;
                 }[];
+                source?: {
+                  provider: string;
+                  modelVersion: string | null;
+                };
               } | null;
               copyright: {
                 /** @enum {string} */
