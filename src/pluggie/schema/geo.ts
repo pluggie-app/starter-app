@@ -68,6 +68,108 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/analysis/cluster": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Group places that lie close together. `kmeans` makes exactly k clusters; `dbscan` finds dense areas and leaves the rest as noise. Largest cluster first. */
+    post: operations["geo.analysis.cluster"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/analysis/density": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Places per H3 cell, busiest first. Resolution 3 cells are about 70 km across, 5 about 8 km, 7 about 1 km, 9 about 150 m. */
+    post: operations["geo.analysis.density"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/analysis/nearest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The N places nearest a point at any distance (unlike `geo.near`, which stops at a radius), with the great-circle metres to each. */
+    post: operations["geo.analysis.nearest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/analysis/matrix": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Travel distance (metres) and time (seconds) from each origin to each destination: `rows[i][j]` is origin i to destination j. At most 10 by 10. */
+    post: operations["geo.analysis.matrix"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/analysis/optimise-route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A short order to visit every stop, beginning at `start` and ending at the last stop (no return). `order` holds indexes into `stops`. Great-circle distances, not roads, and not guaranteed shortest. */
+    post: operations["geo.analysis.optimise-route"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/analysis/coverage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** How many places lie within the radius of at least one site (a store, a depot), how many each site reaches, and which places no site reaches (first 100). */
+    post: operations["geo.analysis.coverage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/regions": {
     parameters: {
       query?: never;
@@ -606,6 +708,557 @@ export interface operations {
             distanceM: number;
             durationS: number;
             provider: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.cluster": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description which places to analyse; at most 5000 are read, a wider scope is refused */
+          scope?: {
+            /** @description a place must carry every tag */
+            tags?: string[];
+            /**
+             * Format: uuid
+             * @description only places in this group or a subgroup of it
+             */
+            groupId?: string;
+            /** @description only places inside this fence */
+            fenceKey?: string;
+          };
+          method:
+            | {
+                /** @constant */
+                kind: "kmeans";
+                k: number;
+              }
+            | {
+                /** @constant */
+                kind: "dbscan";
+                /** @description metres within which places are neighbours */
+                epsilonM: number;
+                /** @default 4 */
+                minPoints?: number;
+              };
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            total: number;
+            clusters: {
+              center: {
+                /** @description latitude, WGS 84 degrees */
+                lat: number;
+                /** @description longitude, WGS 84 degrees */
+                lng: number;
+              };
+              count: number;
+              radiusM: number;
+              placeIds: string[];
+            }[];
+            /** @description place ids that belong to no cluster (dbscan only) */
+            noise: string[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.density": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description which places to analyse; at most 5000 are read, a wider scope is refused */
+          scope?: {
+            /** @description a place must carry every tag */
+            tags?: string[];
+            /**
+             * Format: uuid
+             * @description only places in this group or a subgroup of it
+             */
+            groupId?: string;
+            /** @description only places inside this fence */
+            fenceKey?: string;
+          };
+          /** @default 7 */
+          resolution?: 3 | 5 | 7 | 9;
+          /** @default 50 */
+          limit?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            total: number;
+            cells: {
+              cell: string;
+              center: {
+                /** @description latitude, WGS 84 degrees */
+                lat: number;
+                /** @description longitude, WGS 84 degrees */
+                lng: number;
+              };
+              count: number;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.nearest": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description which places to analyse; at most 5000 are read, a wider scope is refused */
+          scope?: {
+            /** @description a place must carry every tag */
+            tags?: string[];
+            /**
+             * Format: uuid
+             * @description only places in this group or a subgroup of it
+             */
+            groupId?: string;
+            /** @description only places inside this fence */
+            fenceKey?: string;
+          };
+          to: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          };
+          /** @default 5 */
+          limit?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            places: {
+              id: string;
+              ref: string | null;
+              name: string;
+              location: {
+                /** @description latitude, WGS 84 degrees */
+                lat: number;
+                /** @description longitude, WGS 84 degrees */
+                lng: number;
+              };
+              address: {
+                line1?: string;
+                line2?: string;
+                city?: string;
+                region?: string;
+                postcode?: string;
+                country?: string;
+              } | null;
+              groupId: string | null;
+              tags: string[];
+              metadata: {
+                [key: string]: string;
+              };
+              /** Format: date-time */
+              createdAt: string;
+              /** Format: date-time */
+              updatedAt: string;
+              distanceM: number;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.matrix": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          origins: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          }[];
+          destinations: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          }[];
+          /**
+           * @default driving
+           * @enum {string}
+           */
+          profile?: "driving" | "cycling" | "walking";
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            provider: string;
+            rows: {
+              distanceM: number;
+              durationS: number;
+            }[][];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.optimise-route": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          start: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          };
+          stops: {
+            /** @description latitude, WGS 84 degrees */
+            lat: number;
+            /** @description longitude, WGS 84 degrees */
+            lng: number;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            order: number[];
+            totalDistanceM: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "geo.analysis.coverage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description which places to analyse; at most 5000 are read, a wider scope is refused */
+          scope?: {
+            /** @description a place must carry every tag */
+            tags?: string[];
+            /**
+             * Format: uuid
+             * @description only places in this group or a subgroup of it
+             */
+            groupId?: string;
+            /** @description only places inside this fence */
+            fenceKey?: string;
+          };
+          sites: {
+            location: {
+              /** @description latitude, WGS 84 degrees */
+              lat: number;
+              /** @description longitude, WGS 84 degrees */
+              lng: number;
+            };
+            /** @description metres */
+            radiusM: number;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            total: number;
+            covered: number;
+            percent: number;
+            perSite: number[];
+            uncoveredPlaceIds: string[];
           };
         };
       };

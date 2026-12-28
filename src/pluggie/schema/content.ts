@@ -228,7 +228,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -291,7 +293,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -370,7 +374,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -442,7 +448,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -520,7 +528,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -585,7 +595,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -665,7 +677,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -780,7 +794,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -867,7 +883,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -962,7 +980,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -1049,7 +1069,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
@@ -1134,7 +1156,9 @@ export interface operations {
                 | "computed"
                 | "unknown_field"
                 | "ref_missing"
-                | "hidden";
+                | "hidden"
+                | "file_type"
+                | "file_size";
               limit?: number | string;
               allowed?: string[];
               pattern?: string;
