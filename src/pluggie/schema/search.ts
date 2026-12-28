@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Search every index of a group at once, e.g. a site search over pages, products and posts, or the results of a search box. Answers one block per member in the group's order, each with its heading, total and hits (label, identifier, subtitle, image, url, badge from the member's `slots`, `highlights` of the matched characters, document). Each member runs search.query with its own limit (`limit` overrides them all) under the caller's read scope; semantic mode needs vectors on every member. `prefix` (on by default) also matches words that start with the last word typed. `members` narrows to some of the group's indexes; with exactly one, `limit` may go up to 100 and a block's `cursor` pages through it ("see all"). */
+    /** Search every index of a group at once, e.g. a site search over pages, products and posts, or the results of a search box. Answers one block per member in the group's order, each with its heading, total and hits (label, identifier, subtitle, image, url, badge from the member's `slots`, `highlights` of the matched characters, document). Each member runs search.query with its own limit (`limit` overrides them all) under the caller's read scope; semantic mode needs vectors on every member. `prefix` (on by default) also matches words that start with the last word typed. `members` narrows to some of the group's indexes; with exactly one, `limit` may go up to 100 and a block's `cursor` pages through it ("see all"). A group made of `sources` also takes `view`: `live` answers the live fields and the template's safe HTML, `full` the full fields, both in each block's `results`; `row` is the source's id, which `members` takes, and `warnings` names a source that is still being indexed or no longer public. When the group keeps answers of that view (`cache`), `cached` says whether this one was kept, so a record changed since may still show as it was. Send `visitor` (a random id per visit, never kept) with queries made while someone types, so the statistics count one search and not every letter; without it the text of a live query is not kept. */
     post: operations["search.groups.query"];
     delete?: never;
     options?: never;
@@ -218,9 +218,12 @@ export interface operations {
           exact?: boolean;
           /** @default true */
           prefix?: boolean;
+          /** @enum {string} */
+          view?: "live" | "full";
           limit?: number;
           members?: string[];
           cursor?: string;
+          visitor?: string;
         };
       };
     };
@@ -233,6 +236,7 @@ export interface operations {
         content: {
           "application/json": {
             groups: {
+              row?: string;
               index: string;
               /** @enum {string} */
               source: "content" | "media" | "catalog" | "custom";
@@ -265,11 +269,25 @@ export interface operations {
                   }[];
                 };
               }[];
+              results?: {
+                id: string;
+                fields: {
+                  [key: string]: unknown;
+                };
+                html?: string;
+              }[];
               cursor: string | null;
             }[];
             expanded: {
               [key: string]: string[];
             };
+            warnings?: {
+              source: string;
+              /** @enum {string} */
+              code: "filling" | "incomplete" | "closed" | "unavailable" | "template_too_long";
+              message: string;
+            }[];
+            cached?: boolean;
           };
         };
       };
