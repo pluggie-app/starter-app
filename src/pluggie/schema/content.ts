@@ -201,6 +201,18 @@ export interface operations {
             })[];
             hasMore: boolean;
             nextCursor: string | null;
+            counts?: {
+              [key: string]: {
+                terms: {
+                  key: string;
+                  name: string;
+                  parent: string | null;
+                  path: string;
+                  count: number;
+                }[];
+                truncated: boolean;
+              };
+            };
           };
         };
       };
@@ -347,6 +359,18 @@ export interface operations {
             })[];
             hasMore: boolean;
             nextCursor: string | null;
+            counts?: {
+              [key: string]: {
+                terms: {
+                  key: string;
+                  name: string;
+                  parent: string | null;
+                  path: string;
+                  count: number;
+                }[];
+                truncated: boolean;
+              };
+            };
           };
         };
       };
