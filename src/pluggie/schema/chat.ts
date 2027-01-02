@@ -131,7 +131,7 @@ export interface paths {
     /** A conversation's messages with their reactions, newest first; page back with nextBeforeSeq. Deleted and hidden ones stay as tombstones; ones the user hid for themselves are left out. */
     get: operations["chat.messages.list"];
     put?: never;
-    /** Post a message: text, Media asset ids as attachments, or a voice note (a Media audio asset). The operator posts system messages (no sender). Same idempotencyKey, same message (created: false). */
+    /** Post a message: text, Media asset ids as attachments, a voice note (a Media audio asset), and interactive blocks (select, question, form). The operator posts system messages (no sender). Same idempotencyKey, same message (created: false). */
     post: operations["chat.messages.post"];
     delete?: never;
     options?: never;
@@ -240,6 +240,41 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/messages/{messageId}/blocks/{blockId}/answers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A block's answers: every member's for the sender and the operator (or everyone when the block's results say so), otherwise only your own. */
+    get: operations["chat.blocks.answers.list"];
+    put?: never;
+    /** Answer a select, question or form block as a member. The value is checked against the stored block. One answer per person; a different one replaces it only when the block is changeable. Publishes chat.block.answered; the same answer again is a no-op (answered: false). */
+    post: operations["chat.blocks.answer"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/conversations/{conversationId}/messages/{messageId}/blocks/{blockId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Close or reopen a block. Only the message's sender or the operator. */
+    patch: operations["chat.blocks.update"];
     trace?: never;
   };
   "/conversations/{conversationId}/pins/{messageId}": {
@@ -1588,6 +1623,230 @@ export interface operations {
               type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
+              /** @description Interactive blocks, in order. */
+              blocks: (
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "select";
+                    prompt: string;
+                    options: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /** @default 1 */
+                    min: number;
+                    /** @default 1 */
+                    max: number;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "question";
+                    prompt: string;
+                    /**
+                     * @description Buttons; one of them is the answer.
+                     * @default []
+                     */
+                    choices: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /**
+                     * @description Whether free text answers it too.
+                     * @default false
+                     */
+                    allowText: boolean;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "form";
+                    prompt: string;
+                    fields: (
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "text" | "longText";
+                          maxLength?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "number";
+                          min?: number;
+                          max?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "boolean" | "date" | "email";
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "select";
+                          options: {
+                            value: string;
+                            label: string;
+                          }[];
+                        }
+                    )[];
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+              )[];
               attachmentIds: string[];
               replyTo: string | null;
               durationMs: number | null;
@@ -1603,6 +1862,33 @@ export interface operations {
                 emoji: string;
                 count: number;
                 mine: boolean;
+              }[];
+              answers?: {
+                blockId: string;
+                count: number | null;
+                mine:
+                  | (
+                      | {
+                          /** @constant */
+                          type: "select";
+                          values: string[];
+                        }
+                      | {
+                          /** @constant */
+                          type: "question";
+                          choice?: string;
+                          text?: string;
+                        }
+                      | {
+                          /** @constant */
+                          type: "form";
+                          /** @description By field key, as the form block names them. */
+                          fields: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                    )
+                  | null;
               }[];
             }[];
             nextBeforeSeq: number | null;
@@ -1659,8 +1945,226 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** @description The text; may be left out for a voice note or attachments. */
+          /** @description The text; may be left out for a voice note, attachments or blocks. */
           body?: string;
+          /** @description Interactive blocks (select, question, form) members answer with chat.blocks.answer. */
+          blocks?: (
+            | {
+                /** @description Unique within the message. */
+                id: string;
+                /**
+                 * @default 1
+                 * @constant
+                 */
+                version?: 1;
+                /** @description Shown by a client that does not know this block type. */
+                fallback: string;
+                /**
+                 * @description Who may answer: everyone in the conversation, named members, or a template role.
+                 * @default {
+                 *       "kind": "everyone"
+                 *     }
+                 */
+                answerableBy?:
+                  | {
+                      /** @constant */
+                      kind: "everyone";
+                    }
+                  | {
+                      /** @constant */
+                      kind: "members";
+                      userIds: string[];
+                    }
+                  | {
+                      /** @constant */
+                      kind: "role";
+                      role: string;
+                    };
+                /**
+                 * @description Whether a person may change their answer.
+                 * @default false
+                 */
+                changeable?: boolean;
+                /**
+                 * Format: date-time
+                 * @description No answers from this time on.
+                 */
+                closesAt?: string;
+                /**
+                 * @description Who sees other people's answers; the sender and the operator always do.
+                 * @default author
+                 * @enum {string}
+                 */
+                results?: "author" | "everyone";
+                /** @constant */
+                type: "select";
+                prompt: string;
+                options: {
+                  value: string;
+                  label: string;
+                }[];
+                /** @default 1 */
+                min?: number;
+                /** @default 1 */
+                max?: number;
+              }
+            | {
+                /** @description Unique within the message. */
+                id: string;
+                /**
+                 * @default 1
+                 * @constant
+                 */
+                version?: 1;
+                /** @description Shown by a client that does not know this block type. */
+                fallback: string;
+                /**
+                 * @description Who may answer: everyone in the conversation, named members, or a template role.
+                 * @default {
+                 *       "kind": "everyone"
+                 *     }
+                 */
+                answerableBy?:
+                  | {
+                      /** @constant */
+                      kind: "everyone";
+                    }
+                  | {
+                      /** @constant */
+                      kind: "members";
+                      userIds: string[];
+                    }
+                  | {
+                      /** @constant */
+                      kind: "role";
+                      role: string;
+                    };
+                /**
+                 * @description Whether a person may change their answer.
+                 * @default false
+                 */
+                changeable?: boolean;
+                /**
+                 * Format: date-time
+                 * @description No answers from this time on.
+                 */
+                closesAt?: string;
+                /**
+                 * @description Who sees other people's answers; the sender and the operator always do.
+                 * @default author
+                 * @enum {string}
+                 */
+                results?: "author" | "everyone";
+                /** @constant */
+                type: "question";
+                prompt: string;
+                /**
+                 * @description Buttons; one of them is the answer.
+                 * @default []
+                 */
+                choices?: {
+                  value: string;
+                  label: string;
+                }[];
+                /**
+                 * @description Whether free text answers it too.
+                 * @default false
+                 */
+                allowText?: boolean;
+              }
+            | {
+                /** @description Unique within the message. */
+                id: string;
+                /**
+                 * @default 1
+                 * @constant
+                 */
+                version?: 1;
+                /** @description Shown by a client that does not know this block type. */
+                fallback: string;
+                /**
+                 * @description Who may answer: everyone in the conversation, named members, or a template role.
+                 * @default {
+                 *       "kind": "everyone"
+                 *     }
+                 */
+                answerableBy?:
+                  | {
+                      /** @constant */
+                      kind: "everyone";
+                    }
+                  | {
+                      /** @constant */
+                      kind: "members";
+                      userIds: string[];
+                    }
+                  | {
+                      /** @constant */
+                      kind: "role";
+                      role: string;
+                    };
+                /**
+                 * @description Whether a person may change their answer.
+                 * @default false
+                 */
+                changeable?: boolean;
+                /**
+                 * Format: date-time
+                 * @description No answers from this time on.
+                 */
+                closesAt?: string;
+                /**
+                 * @description Who sees other people's answers; the sender and the operator always do.
+                 * @default author
+                 * @enum {string}
+                 */
+                results?: "author" | "everyone";
+                /** @constant */
+                type: "form";
+                prompt: string;
+                fields: (
+                  | {
+                      key: string;
+                      label: string;
+                      /** @default true */
+                      required?: boolean;
+                      /** @enum {string} */
+                      type: "text" | "longText";
+                      maxLength?: number;
+                    }
+                  | {
+                      key: string;
+                      label: string;
+                      /** @default true */
+                      required?: boolean;
+                      /** @constant */
+                      type: "number";
+                      min?: number;
+                      max?: number;
+                    }
+                  | {
+                      key: string;
+                      label: string;
+                      /** @default true */
+                      required?: boolean;
+                      /** @enum {string} */
+                      type: "boolean" | "date" | "email";
+                    }
+                  | {
+                      key: string;
+                      label: string;
+                      /** @default true */
+                      required?: boolean;
+                      /** @constant */
+                      type: "select";
+                      options: {
+                        value: string;
+                        label: string;
+                      }[];
+                    }
+                )[];
+              }
+          )[];
           /** @default [] */
           attachmentIds?: string[];
           /** @description A voice note: a Media audio asset with its length and waveform. Goes without attachments. */
@@ -1693,6 +2197,230 @@ export interface operations {
               type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
+              /** @description Interactive blocks, in order. */
+              blocks: (
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "select";
+                    prompt: string;
+                    options: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /** @default 1 */
+                    min: number;
+                    /** @default 1 */
+                    max: number;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "question";
+                    prompt: string;
+                    /**
+                     * @description Buttons; one of them is the answer.
+                     * @default []
+                     */
+                    choices: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /**
+                     * @description Whether free text answers it too.
+                     * @default false
+                     */
+                    allowText: boolean;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "form";
+                    prompt: string;
+                    fields: (
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "text" | "longText";
+                          maxLength?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "number";
+                          min?: number;
+                          max?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "boolean" | "date" | "email";
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "select";
+                          options: {
+                            value: string;
+                            label: string;
+                          }[];
+                        }
+                    )[];
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+              )[];
               attachmentIds: string[];
               replyTo: string | null;
               durationMs: number | null;
@@ -1708,6 +2436,33 @@ export interface operations {
                 emoji: string;
                 count: number;
                 mine: boolean;
+              }[];
+              answers?: {
+                blockId: string;
+                count: number | null;
+                mine:
+                  | (
+                      | {
+                          /** @constant */
+                          type: "select";
+                          values: string[];
+                        }
+                      | {
+                          /** @constant */
+                          type: "question";
+                          choice?: string;
+                          text?: string;
+                        }
+                      | {
+                          /** @constant */
+                          type: "form";
+                          /** @description By field key, as the form block names them. */
+                          fields: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                    )
+                  | null;
               }[];
             };
             created: boolean;
@@ -1783,6 +2538,230 @@ export interface operations {
               type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
+              /** @description Interactive blocks, in order. */
+              blocks: (
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "select";
+                    prompt: string;
+                    options: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /** @default 1 */
+                    min: number;
+                    /** @default 1 */
+                    max: number;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "question";
+                    prompt: string;
+                    /**
+                     * @description Buttons; one of them is the answer.
+                     * @default []
+                     */
+                    choices: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /**
+                     * @description Whether free text answers it too.
+                     * @default false
+                     */
+                    allowText: boolean;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "form";
+                    prompt: string;
+                    fields: (
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "text" | "longText";
+                          maxLength?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "number";
+                          min?: number;
+                          max?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "boolean" | "date" | "email";
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "select";
+                          options: {
+                            value: string;
+                            label: string;
+                          }[];
+                        }
+                    )[];
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+              )[];
               attachmentIds: string[];
               replyTo: string | null;
               durationMs: number | null;
@@ -1798,6 +2777,33 @@ export interface operations {
                 emoji: string;
                 count: number;
                 mine: boolean;
+              }[];
+              answers?: {
+                blockId: string;
+                count: number | null;
+                mine:
+                  | (
+                      | {
+                          /** @constant */
+                          type: "select";
+                          values: string[];
+                        }
+                      | {
+                          /** @constant */
+                          type: "question";
+                          choice?: string;
+                          text?: string;
+                        }
+                      | {
+                          /** @constant */
+                          type: "form";
+                          /** @description By field key, as the form block names them. */
+                          fields: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                    )
+                  | null;
               }[];
             }[];
             hidden: string[];
@@ -1875,6 +2881,230 @@ export interface operations {
               type: "text" | "media" | "voice" | "system" | "encrypted";
               senderId: string | null;
               body: string;
+              /** @description Interactive blocks, in order. */
+              blocks: (
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "select";
+                    prompt: string;
+                    options: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /** @default 1 */
+                    min: number;
+                    /** @default 1 */
+                    max: number;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "question";
+                    prompt: string;
+                    /**
+                     * @description Buttons; one of them is the answer.
+                     * @default []
+                     */
+                    choices: {
+                      value: string;
+                      label: string;
+                    }[];
+                    /**
+                     * @description Whether free text answers it too.
+                     * @default false
+                     */
+                    allowText: boolean;
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+                | {
+                    /** @description Unique within the message. */
+                    id: string;
+                    /**
+                     * @default 1
+                     * @constant
+                     */
+                    version: 1;
+                    /** @description Shown by a client that does not know this block type. */
+                    fallback: string;
+                    /**
+                     * @description Who may answer: everyone in the conversation, named members, or a template role.
+                     * @default {
+                     *       "kind": "everyone"
+                     *     }
+                     */
+                    answerableBy:
+                      | {
+                          /** @constant */
+                          kind: "everyone";
+                        }
+                      | {
+                          /** @constant */
+                          kind: "members";
+                          userIds: string[];
+                        }
+                      | {
+                          /** @constant */
+                          kind: "role";
+                          role: string;
+                        };
+                    /**
+                     * @description Whether a person may change their answer.
+                     * @default false
+                     */
+                    changeable: boolean;
+                    /**
+                     * Format: date-time
+                     * @description No answers from this time on.
+                     */
+                    closesAt?: string;
+                    /**
+                     * @description Who sees other people's answers; the sender and the operator always do.
+                     * @default author
+                     * @enum {string}
+                     */
+                    results: "author" | "everyone";
+                    /** @constant */
+                    type: "form";
+                    prompt: string;
+                    fields: (
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "text" | "longText";
+                          maxLength?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "number";
+                          min?: number;
+                          max?: number;
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @enum {string} */
+                          type: "boolean" | "date" | "email";
+                        }
+                      | {
+                          key: string;
+                          label: string;
+                          /** @default true */
+                          required: boolean;
+                          /** @constant */
+                          type: "select";
+                          options: {
+                            value: string;
+                            label: string;
+                          }[];
+                        }
+                    )[];
+                    /** @enum {string} */
+                    state: "open" | "closed";
+                  }
+              )[];
               attachmentIds: string[];
               replyTo: string | null;
               durationMs: number | null;
@@ -1890,6 +3120,33 @@ export interface operations {
                 emoji: string;
                 count: number;
                 mine: boolean;
+              }[];
+              answers?: {
+                blockId: string;
+                count: number | null;
+                mine:
+                  | (
+                      | {
+                          /** @constant */
+                          type: "select";
+                          values: string[];
+                        }
+                      | {
+                          /** @constant */
+                          type: "question";
+                          choice?: string;
+                          text?: string;
+                        }
+                      | {
+                          /** @constant */
+                          type: "form";
+                          /** @description By field key, as the form block names them. */
+                          fields: {
+                            [key: string]: string | number | boolean;
+                          };
+                        }
+                    )
+                  | null;
               }[];
             }[];
             nextCursor: string | null;
@@ -1963,6 +3220,230 @@ export interface operations {
             type: "text" | "media" | "voice" | "system" | "encrypted";
             senderId: string | null;
             body: string;
+            /** @description Interactive blocks, in order. */
+            blocks: (
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "select";
+                  prompt: string;
+                  options: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /** @default 1 */
+                  min: number;
+                  /** @default 1 */
+                  max: number;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "question";
+                  prompt: string;
+                  /**
+                   * @description Buttons; one of them is the answer.
+                   * @default []
+                   */
+                  choices: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /**
+                   * @description Whether free text answers it too.
+                   * @default false
+                   */
+                  allowText: boolean;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "form";
+                  prompt: string;
+                  fields: (
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "text" | "longText";
+                        maxLength?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "number";
+                        min?: number;
+                        max?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "boolean" | "date" | "email";
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "select";
+                        options: {
+                          value: string;
+                          label: string;
+                        }[];
+                      }
+                  )[];
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+            )[];
             attachmentIds: string[];
             replyTo: string | null;
             durationMs: number | null;
@@ -1978,6 +3459,33 @@ export interface operations {
               emoji: string;
               count: number;
               mine: boolean;
+            }[];
+            answers?: {
+              blockId: string;
+              count: number | null;
+              mine:
+                | (
+                    | {
+                        /** @constant */
+                        type: "select";
+                        values: string[];
+                      }
+                    | {
+                        /** @constant */
+                        type: "question";
+                        choice?: string;
+                        text?: string;
+                      }
+                    | {
+                        /** @constant */
+                        type: "form";
+                        /** @description By field key, as the form block names them. */
+                        fields: {
+                          [key: string]: string | number | boolean;
+                        };
+                      }
+                  )
+                | null;
             }[];
           };
         };
@@ -2055,6 +3563,230 @@ export interface operations {
             type: "text" | "media" | "voice" | "system" | "encrypted";
             senderId: string | null;
             body: string;
+            /** @description Interactive blocks, in order. */
+            blocks: (
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "select";
+                  prompt: string;
+                  options: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /** @default 1 */
+                  min: number;
+                  /** @default 1 */
+                  max: number;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "question";
+                  prompt: string;
+                  /**
+                   * @description Buttons; one of them is the answer.
+                   * @default []
+                   */
+                  choices: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /**
+                   * @description Whether free text answers it too.
+                   * @default false
+                   */
+                  allowText: boolean;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "form";
+                  prompt: string;
+                  fields: (
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "text" | "longText";
+                        maxLength?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "number";
+                        min?: number;
+                        max?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "boolean" | "date" | "email";
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "select";
+                        options: {
+                          value: string;
+                          label: string;
+                        }[];
+                      }
+                  )[];
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+            )[];
             attachmentIds: string[];
             replyTo: string | null;
             durationMs: number | null;
@@ -2070,6 +3802,33 @@ export interface operations {
               emoji: string;
               count: number;
               mine: boolean;
+            }[];
+            answers?: {
+              blockId: string;
+              count: number | null;
+              mine:
+                | (
+                    | {
+                        /** @constant */
+                        type: "select";
+                        values: string[];
+                      }
+                    | {
+                        /** @constant */
+                        type: "question";
+                        choice?: string;
+                        text?: string;
+                      }
+                    | {
+                        /** @constant */
+                        type: "form";
+                        /** @description By field key, as the form block names them. */
+                        fields: {
+                          [key: string]: string | number | boolean;
+                        };
+                      }
+                  )
+                | null;
             }[];
           };
         };
@@ -2313,6 +4072,531 @@ export interface operations {
       };
     };
   };
+  "chat.blocks.answers.list": {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+        userId?: string;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+        blockId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              userId: string;
+              value:
+                | {
+                    /** @constant */
+                    type: "select";
+                    values: string[];
+                  }
+                | {
+                    /** @constant */
+                    type: "question";
+                    choice?: string;
+                    text?: string;
+                  }
+                | {
+                    /** @constant */
+                    type: "form";
+                    /** @description By field key, as the form block names them. */
+                    fields: {
+                      [key: string]: string | number | boolean;
+                    };
+                  };
+              /** Format: date-time */
+              answeredAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.blocks.answer": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+        blockId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          value:
+            | {
+                /** @constant */
+                type: "select";
+                values: string[];
+              }
+            | {
+                /** @constant */
+                type: "question";
+                choice?: string;
+                text?: string;
+              }
+            | {
+                /** @constant */
+                type: "form";
+                /** @description By field key, as the form block names them. */
+                fields: {
+                  [key: string]: string | number | boolean;
+                };
+              };
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            answered: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "chat.blocks.update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        conversationId: string;
+        messageId: string;
+        blockId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          state: "open" | "closed";
+          /** @description Act for this user of your app. Omit when the call carries X-User-Token; omit as the operator. */
+          userId?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            conversationId: string;
+            seq: number;
+            rev: number;
+            /** @enum {string} */
+            type: "text" | "media" | "voice" | "system" | "encrypted";
+            senderId: string | null;
+            body: string;
+            /** @description Interactive blocks, in order. */
+            blocks: (
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "select";
+                  prompt: string;
+                  options: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /** @default 1 */
+                  min: number;
+                  /** @default 1 */
+                  max: number;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "question";
+                  prompt: string;
+                  /**
+                   * @description Buttons; one of them is the answer.
+                   * @default []
+                   */
+                  choices: {
+                    value: string;
+                    label: string;
+                  }[];
+                  /**
+                   * @description Whether free text answers it too.
+                   * @default false
+                   */
+                  allowText: boolean;
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+              | {
+                  /** @description Unique within the message. */
+                  id: string;
+                  /**
+                   * @default 1
+                   * @constant
+                   */
+                  version: 1;
+                  /** @description Shown by a client that does not know this block type. */
+                  fallback: string;
+                  /**
+                   * @description Who may answer: everyone in the conversation, named members, or a template role.
+                   * @default {
+                   *       "kind": "everyone"
+                   *     }
+                   */
+                  answerableBy:
+                    | {
+                        /** @constant */
+                        kind: "everyone";
+                      }
+                    | {
+                        /** @constant */
+                        kind: "members";
+                        userIds: string[];
+                      }
+                    | {
+                        /** @constant */
+                        kind: "role";
+                        role: string;
+                      };
+                  /**
+                   * @description Whether a person may change their answer.
+                   * @default false
+                   */
+                  changeable: boolean;
+                  /**
+                   * Format: date-time
+                   * @description No answers from this time on.
+                   */
+                  closesAt?: string;
+                  /**
+                   * @description Who sees other people's answers; the sender and the operator always do.
+                   * @default author
+                   * @enum {string}
+                   */
+                  results: "author" | "everyone";
+                  /** @constant */
+                  type: "form";
+                  prompt: string;
+                  fields: (
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "text" | "longText";
+                        maxLength?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "number";
+                        min?: number;
+                        max?: number;
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @enum {string} */
+                        type: "boolean" | "date" | "email";
+                      }
+                    | {
+                        key: string;
+                        label: string;
+                        /** @default true */
+                        required: boolean;
+                        /** @constant */
+                        type: "select";
+                        options: {
+                          value: string;
+                          label: string;
+                        }[];
+                      }
+                  )[];
+                  /** @enum {string} */
+                  state: "open" | "closed";
+                }
+            )[];
+            attachmentIds: string[];
+            replyTo: string | null;
+            durationMs: number | null;
+            waveform: number[] | null;
+            /** @enum {string} */
+            status: "visible" | "pending" | "hidden" | "deleted";
+            verdict: ("allow" | "flag" | "remove") | null;
+            caseId: string | null;
+            editedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reactions?: {
+              emoji: string;
+              count: number;
+              mine: boolean;
+            }[];
+            answers?: {
+              blockId: string;
+              count: number | null;
+              mine:
+                | (
+                    | {
+                        /** @constant */
+                        type: "select";
+                        values: string[];
+                      }
+                    | {
+                        /** @constant */
+                        type: "question";
+                        choice?: string;
+                        text?: string;
+                      }
+                    | {
+                        /** @constant */
+                        type: "form";
+                        /** @description By field key, as the form block names them. */
+                        fields: {
+                          [key: string]: string | number | boolean;
+                        };
+                      }
+                  )
+                | null;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
   "chat.pins.add": {
     parameters: {
       query?: never;
@@ -2474,6 +4758,230 @@ export interface operations {
                 type: "text" | "media" | "voice" | "system" | "encrypted";
                 senderId: string | null;
                 body: string;
+                /** @description Interactive blocks, in order. */
+                blocks: (
+                  | {
+                      /** @description Unique within the message. */
+                      id: string;
+                      /**
+                       * @default 1
+                       * @constant
+                       */
+                      version: 1;
+                      /** @description Shown by a client that does not know this block type. */
+                      fallback: string;
+                      /**
+                       * @description Who may answer: everyone in the conversation, named members, or a template role.
+                       * @default {
+                       *       "kind": "everyone"
+                       *     }
+                       */
+                      answerableBy:
+                        | {
+                            /** @constant */
+                            kind: "everyone";
+                          }
+                        | {
+                            /** @constant */
+                            kind: "members";
+                            userIds: string[];
+                          }
+                        | {
+                            /** @constant */
+                            kind: "role";
+                            role: string;
+                          };
+                      /**
+                       * @description Whether a person may change their answer.
+                       * @default false
+                       */
+                      changeable: boolean;
+                      /**
+                       * Format: date-time
+                       * @description No answers from this time on.
+                       */
+                      closesAt?: string;
+                      /**
+                       * @description Who sees other people's answers; the sender and the operator always do.
+                       * @default author
+                       * @enum {string}
+                       */
+                      results: "author" | "everyone";
+                      /** @constant */
+                      type: "select";
+                      prompt: string;
+                      options: {
+                        value: string;
+                        label: string;
+                      }[];
+                      /** @default 1 */
+                      min: number;
+                      /** @default 1 */
+                      max: number;
+                      /** @enum {string} */
+                      state: "open" | "closed";
+                    }
+                  | {
+                      /** @description Unique within the message. */
+                      id: string;
+                      /**
+                       * @default 1
+                       * @constant
+                       */
+                      version: 1;
+                      /** @description Shown by a client that does not know this block type. */
+                      fallback: string;
+                      /**
+                       * @description Who may answer: everyone in the conversation, named members, or a template role.
+                       * @default {
+                       *       "kind": "everyone"
+                       *     }
+                       */
+                      answerableBy:
+                        | {
+                            /** @constant */
+                            kind: "everyone";
+                          }
+                        | {
+                            /** @constant */
+                            kind: "members";
+                            userIds: string[];
+                          }
+                        | {
+                            /** @constant */
+                            kind: "role";
+                            role: string;
+                          };
+                      /**
+                       * @description Whether a person may change their answer.
+                       * @default false
+                       */
+                      changeable: boolean;
+                      /**
+                       * Format: date-time
+                       * @description No answers from this time on.
+                       */
+                      closesAt?: string;
+                      /**
+                       * @description Who sees other people's answers; the sender and the operator always do.
+                       * @default author
+                       * @enum {string}
+                       */
+                      results: "author" | "everyone";
+                      /** @constant */
+                      type: "question";
+                      prompt: string;
+                      /**
+                       * @description Buttons; one of them is the answer.
+                       * @default []
+                       */
+                      choices: {
+                        value: string;
+                        label: string;
+                      }[];
+                      /**
+                       * @description Whether free text answers it too.
+                       * @default false
+                       */
+                      allowText: boolean;
+                      /** @enum {string} */
+                      state: "open" | "closed";
+                    }
+                  | {
+                      /** @description Unique within the message. */
+                      id: string;
+                      /**
+                       * @default 1
+                       * @constant
+                       */
+                      version: 1;
+                      /** @description Shown by a client that does not know this block type. */
+                      fallback: string;
+                      /**
+                       * @description Who may answer: everyone in the conversation, named members, or a template role.
+                       * @default {
+                       *       "kind": "everyone"
+                       *     }
+                       */
+                      answerableBy:
+                        | {
+                            /** @constant */
+                            kind: "everyone";
+                          }
+                        | {
+                            /** @constant */
+                            kind: "members";
+                            userIds: string[];
+                          }
+                        | {
+                            /** @constant */
+                            kind: "role";
+                            role: string;
+                          };
+                      /**
+                       * @description Whether a person may change their answer.
+                       * @default false
+                       */
+                      changeable: boolean;
+                      /**
+                       * Format: date-time
+                       * @description No answers from this time on.
+                       */
+                      closesAt?: string;
+                      /**
+                       * @description Who sees other people's answers; the sender and the operator always do.
+                       * @default author
+                       * @enum {string}
+                       */
+                      results: "author" | "everyone";
+                      /** @constant */
+                      type: "form";
+                      prompt: string;
+                      fields: (
+                        | {
+                            key: string;
+                            label: string;
+                            /** @default true */
+                            required: boolean;
+                            /** @enum {string} */
+                            type: "text" | "longText";
+                            maxLength?: number;
+                          }
+                        | {
+                            key: string;
+                            label: string;
+                            /** @default true */
+                            required: boolean;
+                            /** @constant */
+                            type: "number";
+                            min?: number;
+                            max?: number;
+                          }
+                        | {
+                            key: string;
+                            label: string;
+                            /** @default true */
+                            required: boolean;
+                            /** @enum {string} */
+                            type: "boolean" | "date" | "email";
+                          }
+                        | {
+                            key: string;
+                            label: string;
+                            /** @default true */
+                            required: boolean;
+                            /** @constant */
+                            type: "select";
+                            options: {
+                              value: string;
+                              label: string;
+                            }[];
+                          }
+                      )[];
+                      /** @enum {string} */
+                      state: "open" | "closed";
+                    }
+                )[];
                 attachmentIds: string[];
                 replyTo: string | null;
                 durationMs: number | null;
@@ -2489,6 +4997,33 @@ export interface operations {
                   emoji: string;
                   count: number;
                   mine: boolean;
+                }[];
+                answers?: {
+                  blockId: string;
+                  count: number | null;
+                  mine:
+                    | (
+                        | {
+                            /** @constant */
+                            type: "select";
+                            values: string[];
+                          }
+                        | {
+                            /** @constant */
+                            type: "question";
+                            choice?: string;
+                            text?: string;
+                          }
+                        | {
+                            /** @constant */
+                            type: "form";
+                            /** @description By field key, as the form block names them. */
+                            fields: {
+                              [key: string]: string | number | boolean;
+                            };
+                          }
+                      )
+                    | null;
                 }[];
               };
               pinnedBy: string | null;

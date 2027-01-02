@@ -408,7 +408,7 @@ export interface operations {
           filename: string;
           /** @description The file's declared type, e.g. image/jpeg; the bytes decide in the end */
           contentType: string;
-          /** @description The upload profile that checks the file and makes its variants; default when omitted */
+          /** @description The upload profile that checks the file and makes its variants; the environment's default profile when omitted, unless the environment requires one to be named */
           profile?: string;
           /**
            * @description public: served from the bucket's address. private: only through signed links that expire. Defaults to the profile's
@@ -584,7 +584,7 @@ export interface operations {
           filename?: string;
           /** @description Defaults to what the URL answers with */
           contentType?: string;
-          /** @description The upload profile that checks the file and makes its variants; default when omitted */
+          /** @description The upload profile that checks the file and makes its variants; the environment's default profile when omitted, unless the environment requires one to be named */
           profile?: string;
           /**
            * @description public: served from the bucket's address. private: only through signed links that expire. Defaults to the profile's
@@ -753,7 +753,7 @@ export interface operations {
           filename: string;
           /** @description The file's declared type, e.g. image/jpeg; the bytes decide in the end */
           contentType: string;
-          /** @description The upload profile that checks the file and makes its variants; default when omitted */
+          /** @description The upload profile that checks the file and makes its variants; the environment's default profile when omitted, unless the environment requires one to be named */
           profile?: string;
           /**
            * @description public: served from the bucket's address. private: only through signed links that expire. Defaults to the profile's

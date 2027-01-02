@@ -204,7 +204,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -289,7 +296,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -373,7 +387,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -451,7 +472,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -545,7 +573,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -627,7 +662,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             };
           };
         };
@@ -714,7 +756,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             } | null;
             traceId: string;
             /** @description The published version that answered; null for the draft. */
@@ -823,7 +872,14 @@ export interface operations {
               usageId: string;
               inputTokens: number;
               outputTokens: number;
+              /** @description The provider's estimated price, whoever paid it. */
               costMicros: number;
+              /**
+               * @description customer when the call ran on the environment's own key.
+               * @enum {string}
+               */
+              paidBy: "platform" | "customer";
+              integrationId: string | null;
             } | null;
             traceId: string;
             /** @description The published version that answered; null for the draft. */

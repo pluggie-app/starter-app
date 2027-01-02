@@ -9,16 +9,22 @@ import type { paths as AssistantPaths } from "./schema/assistant";
 import type { paths as AuthPaths } from "./schema/auth";
 import type { paths as CatalogPaths } from "./schema/catalog";
 import type { paths as ChatPaths } from "./schema/chat";
+import type { paths as CommentsPaths } from "./schema/comments";
 import type { paths as CommercePaths } from "./schema/commerce";
+import type { paths as CreditsPaths } from "./schema/credits";
 import type { paths as DevicesPaths } from "./schema/devices";
 import type { paths as DiscoveryPaths } from "./schema/discovery";
 import type { paths as DispatchPaths } from "./schema/dispatch";
 import type { paths as EconomyPaths } from "./schema/economy";
+import type { paths as FilesPaths } from "./schema/files";
 import type { paths as FlagsPaths } from "./schema/flags";
+import type { paths as GenmediaPaths } from "./schema/genmedia";
 import type { paths as GeoPaths } from "./schema/geo";
+import type { paths as KnowledgePaths } from "./schema/knowledge";
 import type { paths as LeaderboardsPaths } from "./schema/leaderboards";
 import type { paths as LedgerPaths } from "./schema/ledger";
 import type { paths as MediaPaths } from "./schema/media";
+import type { paths as MetersPaths } from "./schema/meters";
 import type { paths as ModerationPaths } from "./schema/moderation";
 import type { paths as MultiplayerPaths } from "./schema/multiplayer";
 import type { paths as NotifyPaths } from "./schema/notify";
@@ -49,16 +55,22 @@ export const SERVICES = [
   "auth",
   "catalog",
   "chat",
+  "comments",
   "commerce",
+  "credits",
   "devices",
   "discovery",
   "dispatch",
   "economy",
+  "files",
   "flags",
+  "genmedia",
   "geo",
+  "knowledge",
   "leaderboards",
   "ledger",
   "media",
+  "meters",
   "moderation",
   "multiplayer",
   "notify",
@@ -90,16 +102,22 @@ export interface ServiceClients {
   auth: Client<AuthPaths>;
   catalog: Client<CatalogPaths>;
   chat: Client<ChatPaths>;
+  comments: Client<CommentsPaths>;
   commerce: Client<CommercePaths>;
+  credits: Client<CreditsPaths>;
   devices: Client<DevicesPaths>;
   discovery: Client<DiscoveryPaths>;
   dispatch: Client<DispatchPaths>;
   economy: Client<EconomyPaths>;
+  files: Client<FilesPaths>;
   flags: Client<FlagsPaths>;
+  genmedia: Client<GenmediaPaths>;
   geo: Client<GeoPaths>;
+  knowledge: Client<KnowledgePaths>;
   leaderboards: Client<LeaderboardsPaths>;
   ledger: Client<LedgerPaths>;
   media: Client<MediaPaths>;
+  meters: Client<MetersPaths>;
   moderation: Client<ModerationPaths>;
   multiplayer: Client<MultiplayerPaths>;
   notify: Client<NotifyPaths>;
@@ -133,16 +151,22 @@ export function serviceClients(
     auth: make<AuthPaths>("/api/v1/_svc/auth"),
     catalog: make<CatalogPaths>("/api/v1/_svc/catalog"),
     chat: make<ChatPaths>("/api/v1/_svc/chat"),
+    comments: make<CommentsPaths>("/api/v1/_svc/comments"),
     commerce: make<CommercePaths>("/api/v1/_svc/commerce"),
+    credits: make<CreditsPaths>("/api/v1/_svc/credits"),
     devices: make<DevicesPaths>("/api/v1/_svc/devices"),
     discovery: make<DiscoveryPaths>("/api/v1/_svc/discovery"),
     dispatch: make<DispatchPaths>("/api/v1/_svc/dispatch"),
     economy: make<EconomyPaths>("/api/v1/_svc/economy"),
+    files: make<FilesPaths>("/api/v1/_svc/files"),
     flags: make<FlagsPaths>("/api/v1/_svc/flags"),
+    genmedia: make<GenmediaPaths>("/api/v1/_svc/genmedia"),
     geo: make<GeoPaths>("/api/v1/_svc/geo"),
+    knowledge: make<KnowledgePaths>("/api/v1/_svc/knowledge"),
     leaderboards: make<LeaderboardsPaths>("/api/v1/_svc/leaderboards"),
     ledger: make<LedgerPaths>("/api/v1/_svc/ledger"),
     media: make<MediaPaths>("/api/v1/_svc/media"),
+    meters: make<MetersPaths>("/api/v1/_svc/meters"),
     moderation: make<ModerationPaths>("/api/v1/_svc/moderation"),
     multiplayer: make<MultiplayerPaths>("/api/v1/_svc/multiplayer"),
     notify: make<NotifyPaths>("/api/v1/_svc/notify"),

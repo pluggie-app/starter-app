@@ -43,7 +43,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Book a range of a resource for a subject. Two overlapping bookings can never both land: the loser gets E_CONFLICT. hold true places a hold that expires after holdMinutes unless scheduling.bookings.confirm confirms it. A paid resource needs the subject's entitlement (E_ENTITLEMENT_REQUIRED). A confirmed booking with a contact queues its confirmation and reminder. Retrying with the same idempotencyKey returns the first booking. */
+    /** Book a resource for a subject: a range (start and end), or places in a session. No unit, seat or place is ever booked twice: the loser gets E_CONFLICT, and several are booked all or none. hold true places a hold that expires after holdMinutes unless scheduling.bookings.confirm confirms it. A paid resource needs the subject's entitlement (E_ENTITLEMENT_REQUIRED). A confirmed booking with a contact queues its confirmation and reminder. Retrying with the same idempotencyKey returns the first booking. */
     post: operations["scheduling.book"];
     delete?: never;
     options?: never;
@@ -68,6 +68,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/bookings/{id}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start paying for a booking: the deposit or full price of a hold, or what a booking still owes. Answers the clientSecret the customer's browser finishes it with. The first payment extends a hold once; the money confirms it. The same key answers the same payment. */
+    post: operations["scheduling.bookings.pay"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/bookings/{id}/confirm": {
     parameters: {
       query?: never;
@@ -77,7 +94,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Turn a hold into a confirmed booking and queue its confirmation and reminder. Confirming a confirmed booking returns it; an expired or cancelled one is E_CONFLICT. */
+    /** Turn a hold into a confirmed booking and queue its confirmation and reminder. Confirming a confirmed booking returns it; an expired or cancelled one is E_CONFLICT, and so is a hold that still has to be paid: its payment confirms it. */
     post: operations["scheduling.bookings.confirm"];
     delete?: never;
     options?: never;
@@ -94,8 +111,25 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Cancel a held or confirmed booking: its reminder is withdrawn, the range frees up, and the earliest waitlist entry that now fits is offered it. Cancelling a cancelled booking returns it unchanged. */
+    /** Cancel a held or confirmed booking: its reminder is withdrawn, the range frees up, and the earliest waitlist entry that now fits is offered it. Cancelling a cancelled booking returns it unchanged. A late cancellation costs the fee fixed at booking, unless waiveFee; the rest of what was paid is refunded. */
     post: operations["scheduling.bookings.cancel"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bookings/{id}/no-show": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Record that nobody came to a confirmed booking that has begun. What was paid beyond the no-show fee is refunded. */
+    post: operations["scheduling.bookings.noShow"];
     delete?: never;
     options?: never;
     head?: never;
@@ -131,6 +165,74 @@ export interface paths {
     post?: never;
     /** Take an entry off the waitlist. Leaving twice returns it unchanged. */
     delete: operations["scheduling.waitlist.leave"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Find free slots across resources, with the zone, space and price of each. Up to 31 days; longer, up to 366, for resources booked by span. A closed date answers with its public text and a resource with nothing free with its next free slot. */
+    get: operations["scheduling.search"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sessions/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a session: when it is, what it costs and how many places are free. */
+    get: operations["scheduling.sessions.get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List sessions from the first on, optionally of one resource or touching the range from–to. */
+    get: operations["scheduling.sessions.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sessions/{key}/seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read a session's sections with the seats to draw, their price and whether each is free, held, booked or unavailable now. */
+    get: operations["scheduling.sessions.seats"];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -213,6 +315,32 @@ export interface operations {
              */
             holdMinutes: number;
             /**
+             * @description When a booking is paid. With a deposit or full payment it is a hold until Payments has the money
+             * @default none
+             * @enum {string}
+             */
+            payment: "none" | "later" | "deposit" | "full";
+            /**
+             * @description How much of the price a deposit is; needed when payment is "deposit"
+             * @default null
+             */
+            depositPercent: number | null;
+            /**
+             * @description Cancelling is free until this many hours before the start, and costs cancelFeePercent after
+             * @default 0
+             */
+            freeCancelHours: number;
+            /**
+             * @description What a late cancellation costs, of the whole price
+             * @default 0
+             */
+            cancelFeePercent: number;
+            /**
+             * @description What not coming costs, of the whole price
+             * @default 100
+             */
+            noShowFeePercent: number;
+            /**
              * @description A Subscriptions entitlement the subject must have to book (a paid resource)
              * @default null
              */
@@ -238,6 +366,58 @@ export interface operations {
             metadata: {
               [key: string]: string;
             };
+            /**
+             * @description What it is, which sets how it is booked: a person sells slots, a room slots or a range, a venue a range, a rental or lodging a span. custom may be any of them
+             * @default custom
+             * @enum {string}
+             */
+            type:
+              | "person"
+              | "room"
+              | "venue"
+              | "rental"
+              | "lodging"
+              | "class"
+              | "seated"
+              | "table"
+              | "custom";
+            /**
+             * @description What a booking is: slots of the offered length, a range inside one zone, or a span whose first and last moment are each in a zone. session is a place in a dated session
+             * @default range
+             * @enum {string}
+             */
+            time: "slots" | "range" | "span" | "session";
+            /**
+             * @description single is one booking at a time, units is several alike or numbered ones, pool is a number of places in each session
+             * @default single
+             * @enum {string}
+             */
+            capacity: "single" | "units" | "pool";
+            /**
+             * @description The space it is in; its time zone is then the space's
+             * @default null
+             */
+            space: string | null;
+            /**
+             * @description Minutes blocked before each booking, and not sold
+             * @default 0
+             */
+            beforeMinutes: number;
+            /**
+             * @description Minutes blocked after each booking, and not sold
+             * @default 0
+             */
+            afterMinutes: number;
+            /**
+             * @description The most people one booking may be for
+             * @default null
+             */
+            maxParty: number | null;
+            /**
+             * @description Where its week comes from: openingHours, or the zones of scheduling.zones.set. With zones, openingHours only shows them in the old form
+             * @enum {string}
+             */
+            hoursFrom: "hours" | "zones";
             active: boolean;
             /** Format: date-time */
             createdAt: string;
@@ -365,9 +545,31 @@ export interface operations {
           /** @description The resource's key in this environment, e.g. room:north */
           resource: string;
           /** Format: date-time */
-          start: string;
+          start?: string;
           /** Format: date-time */
-          end: string;
+          end?: string;
+          /** @description Books places in this session, instead of start and end */
+          session?: string;
+          /**
+           * @description Units by name, or seats of the session as section/row/seat. They are booked all or none
+           * @default []
+           */
+          units?: string[];
+          /** @description How many units, any that are free, instead of units. Left out, it is one */
+          quantity?: number;
+          /**
+           * @description Places by section of the session: ones to stand in, or seats the service picks
+           * @default []
+           */
+          places?: {
+            section: string;
+            count: number;
+          }[];
+          /**
+           * @description The seats the service picks have to be side by side
+           * @default false
+           */
+          together?: boolean;
           /** @description The end user the booking is for */
           subject: string;
           /** @description Where Notify sends the confirmation and reminder */
@@ -388,6 +590,13 @@ export interface operations {
           metadata?: {
             [key: string]: string;
           };
+          /** @description How many people it is for; 1 when left out */
+          party?: number;
+          /**
+           * @description private books a zone kept off the public page, which needs scheduling:ManageBookings. Left out, it is public
+           * @enum {string}
+           */
+          channel?: "public" | "private";
         };
       };
     };
@@ -414,16 +623,76 @@ export interface operations {
               /** Format: date-time */
               end: string;
               /** @enum {string} */
-              status: "held" | "confirmed" | "cancelled" | "expired";
+              status:
+                | "requested"
+                | "held"
+                | "confirmed"
+                | "checked_in"
+                | "completed"
+                | "cancelled"
+                | "expired"
+                | "no_show";
               expiresAt: string | null;
               idempotencyKey: string;
               metadata: {
                 [key: string]: string;
               };
+              /** @description The zone it starts in; none for a booking made before zones */
+              zone: string | null;
+              /** @description The date that zone started on, which daily limits count */
+              zoneDate: string | null;
+              space: string | null;
+              /** @description Where it ends, if that is another space */
+              endSpace: string | null;
+              party: number;
+              /** @enum {string} */
+              channel: "public" | "private";
+              /** @description The price when it was held or booked */
+              price: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+                /**
+                 * @description What the amount is for
+                 * @enum {string}
+                 */
+                per: "slot" | "hour" | "night" | "day" | "person";
+                /** @description What the whole booking costs, in the smallest unit */
+                total: number;
+              } | null;
+              /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+              payment: {
+                /** @enum {string} */
+                mode: "later" | "deposit" | "full";
+                /** @description What has to be paid before it is confirmed */
+                due: number;
+                /** @description Cancelling is free until this many hours before the start */
+                freeCancelHours: number;
+                /** @description What a later cancellation costs */
+                cancelFee: number;
+                /** @description What not coming costs */
+                noShowFee: number;
+                /** @description What was paid */
+                paid: number;
+                /** @description What went back, or is on its way */
+                refunded: number;
+                /** @description What its cancellation or no-show cost; it may be more than was paid */
+                fee: number | null;
+              } | null;
               /** Format: date-time */
               createdAt: string;
               cancelledAt: string | null;
               cancelReason: string | null;
+              /** @description The session it is for */
+              session?: string;
+              /** @description The units or seats it has */
+              units?: string[];
+              /** @description Its places without a number, by section */
+              places?: {
+                section: string;
+                count: number;
+              }[];
             };
             created: boolean;
           };
@@ -500,16 +769,76 @@ export interface operations {
               /** Format: date-time */
               end: string;
               /** @enum {string} */
-              status: "held" | "confirmed" | "cancelled" | "expired";
+              status:
+                | "requested"
+                | "held"
+                | "confirmed"
+                | "checked_in"
+                | "completed"
+                | "cancelled"
+                | "expired"
+                | "no_show";
               expiresAt: string | null;
               idempotencyKey: string;
               metadata: {
                 [key: string]: string;
               };
+              /** @description The zone it starts in; none for a booking made before zones */
+              zone: string | null;
+              /** @description The date that zone started on, which daily limits count */
+              zoneDate: string | null;
+              space: string | null;
+              /** @description Where it ends, if that is another space */
+              endSpace: string | null;
+              party: number;
+              /** @enum {string} */
+              channel: "public" | "private";
+              /** @description The price when it was held or booked */
+              price: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+                /**
+                 * @description What the amount is for
+                 * @enum {string}
+                 */
+                per: "slot" | "hour" | "night" | "day" | "person";
+                /** @description What the whole booking costs, in the smallest unit */
+                total: number;
+              } | null;
+              /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+              payment: {
+                /** @enum {string} */
+                mode: "later" | "deposit" | "full";
+                /** @description What has to be paid before it is confirmed */
+                due: number;
+                /** @description Cancelling is free until this many hours before the start */
+                freeCancelHours: number;
+                /** @description What a later cancellation costs */
+                cancelFee: number;
+                /** @description What not coming costs */
+                noShowFee: number;
+                /** @description What was paid */
+                paid: number;
+                /** @description What went back, or is on its way */
+                refunded: number;
+                /** @description What its cancellation or no-show cost; it may be more than was paid */
+                fee: number | null;
+              } | null;
               /** Format: date-time */
               createdAt: string;
               cancelledAt: string | null;
               cancelReason: string | null;
+              /** @description The session it is for */
+              session?: string;
+              /** @description The units or seats it has */
+              units?: string[];
+              /** @description Its places without a number, by section */
+              places?: {
+                section: string;
+                count: number;
+              }[];
             };
             dispatches: {
               /** @enum {string} */
@@ -522,6 +851,202 @@ export interface operations {
               lastError: string | null;
               externalId: string | null;
             }[];
+            /** @description Every attempt to pay, the first one first */
+            payments: {
+              id: string;
+              /** @description Its id in Payments */
+              paymentId: string | null;
+              amount: number;
+              currency: string;
+              /** @enum {string} */
+              status: "open" | "paid" | "failed" | "cancelled";
+              /** @description What Payments says went back */
+              refunded: number;
+              lastError: string | null;
+              /** Format: date-time */
+              createdAt: string;
+              refund: {
+                amount: number;
+                /** @enum {string} */
+                reason: "cancelled" | "no_show" | "late" | "surplus";
+                /**
+                 * @description done: Payments took it. failed: Payments refused it, and somebody has to look
+                 * @enum {string}
+                 */
+                status: "queued" | "done" | "failed";
+                lastError: string | null;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.bookings.pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description Retrying with the same key and body returns the first result; a different body is E_CONFLICT */
+          idempotencyKey: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            payment: {
+              id: string;
+              /** @description Its id in Payments */
+              paymentId: string | null;
+              amount: number;
+              currency: string;
+              /** @enum {string} */
+              status: "open" | "paid" | "failed" | "cancelled";
+              /** @description What Payments says went back */
+              refunded: number;
+              lastError: string | null;
+              /** Format: date-time */
+              createdAt: string;
+              refund: {
+                amount: number;
+                /** @enum {string} */
+                reason: "cancelled" | "no_show" | "late" | "surplus";
+                /**
+                 * @description done: Payments took it. failed: Payments refused it, and somebody has to look
+                 * @enum {string}
+                 */
+                status: "queued" | "done" | "failed";
+                lastError: string | null;
+              } | null;
+            };
+            booking: {
+              id: string;
+              resource: string;
+              subject: string;
+              contact: {
+                userId?: string;
+                /** Format: email */
+                email?: string;
+                phone?: string;
+              } | null;
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              /** @enum {string} */
+              status:
+                | "requested"
+                | "held"
+                | "confirmed"
+                | "checked_in"
+                | "completed"
+                | "cancelled"
+                | "expired"
+                | "no_show";
+              expiresAt: string | null;
+              idempotencyKey: string;
+              metadata: {
+                [key: string]: string;
+              };
+              /** @description The zone it starts in; none for a booking made before zones */
+              zone: string | null;
+              /** @description The date that zone started on, which daily limits count */
+              zoneDate: string | null;
+              space: string | null;
+              /** @description Where it ends, if that is another space */
+              endSpace: string | null;
+              party: number;
+              /** @enum {string} */
+              channel: "public" | "private";
+              /** @description The price when it was held or booked */
+              price: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+                /**
+                 * @description What the amount is for
+                 * @enum {string}
+                 */
+                per: "slot" | "hour" | "night" | "day" | "person";
+                /** @description What the whole booking costs, in the smallest unit */
+                total: number;
+              } | null;
+              /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+              payment: {
+                /** @enum {string} */
+                mode: "later" | "deposit" | "full";
+                /** @description What has to be paid before it is confirmed */
+                due: number;
+                /** @description Cancelling is free until this many hours before the start */
+                freeCancelHours: number;
+                /** @description What a later cancellation costs */
+                cancelFee: number;
+                /** @description What not coming costs */
+                noShowFee: number;
+                /** @description What was paid */
+                paid: number;
+                /** @description What went back, or is on its way */
+                refunded: number;
+                /** @description What its cancellation or no-show cost; it may be more than was paid */
+                fee: number | null;
+              } | null;
+              /** Format: date-time */
+              createdAt: string;
+              cancelledAt: string | null;
+              cancelReason: string | null;
+            };
+            /** @description For the processor's own form in the browser; it is not kept */
+            clientSecret: string;
           };
         };
       };
@@ -595,16 +1120,76 @@ export interface operations {
             /** Format: date-time */
             end: string;
             /** @enum {string} */
-            status: "held" | "confirmed" | "cancelled" | "expired";
+            status:
+              | "requested"
+              | "held"
+              | "confirmed"
+              | "checked_in"
+              | "completed"
+              | "cancelled"
+              | "expired"
+              | "no_show";
             expiresAt: string | null;
             idempotencyKey: string;
             metadata: {
               [key: string]: string;
             };
+            /** @description The zone it starts in; none for a booking made before zones */
+            zone: string | null;
+            /** @description The date that zone started on, which daily limits count */
+            zoneDate: string | null;
+            space: string | null;
+            /** @description Where it ends, if that is another space */
+            endSpace: string | null;
+            party: number;
+            /** @enum {string} */
+            channel: "public" | "private";
+            /** @description The price when it was held or booked */
+            price: {
+              /** @description In the currency's smallest unit, e.g. cents */
+              amount: number;
+              /** @description ISO 4217, e.g. EUR */
+              currency: string;
+              /**
+               * @description What the amount is for
+               * @enum {string}
+               */
+              per: "slot" | "hour" | "night" | "day" | "person";
+              /** @description What the whole booking costs, in the smallest unit */
+              total: number;
+            } | null;
+            /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+            payment: {
+              /** @enum {string} */
+              mode: "later" | "deposit" | "full";
+              /** @description What has to be paid before it is confirmed */
+              due: number;
+              /** @description Cancelling is free until this many hours before the start */
+              freeCancelHours: number;
+              /** @description What a later cancellation costs */
+              cancelFee: number;
+              /** @description What not coming costs */
+              noShowFee: number;
+              /** @description What was paid */
+              paid: number;
+              /** @description What went back, or is on its way */
+              refunded: number;
+              /** @description What its cancellation or no-show cost; it may be more than was paid */
+              fee: number | null;
+            } | null;
             /** Format: date-time */
             createdAt: string;
             cancelledAt: string | null;
             cancelReason: string | null;
+            /** @description The session it is for */
+            session?: string;
+            /** @description The units or seats it has */
+            units?: string[];
+            /** @description Its places without a number, by section */
+            places?: {
+              section: string;
+              count: number;
+            }[];
           };
         };
       };
@@ -660,6 +1245,11 @@ export interface operations {
         "application/json": {
           /** @default  */
           reason?: string;
+          /**
+           * @description Cancel for free, whatever was agreed
+           * @default false
+           */
+          waiveFee?: boolean;
         };
       };
     };
@@ -685,12 +1275,206 @@ export interface operations {
             /** Format: date-time */
             end: string;
             /** @enum {string} */
-            status: "held" | "confirmed" | "cancelled" | "expired";
+            status:
+              | "requested"
+              | "held"
+              | "confirmed"
+              | "checked_in"
+              | "completed"
+              | "cancelled"
+              | "expired"
+              | "no_show";
             expiresAt: string | null;
             idempotencyKey: string;
             metadata: {
               [key: string]: string;
             };
+            /** @description The zone it starts in; none for a booking made before zones */
+            zone: string | null;
+            /** @description The date that zone started on, which daily limits count */
+            zoneDate: string | null;
+            space: string | null;
+            /** @description Where it ends, if that is another space */
+            endSpace: string | null;
+            party: number;
+            /** @enum {string} */
+            channel: "public" | "private";
+            /** @description The price when it was held or booked */
+            price: {
+              /** @description In the currency's smallest unit, e.g. cents */
+              amount: number;
+              /** @description ISO 4217, e.g. EUR */
+              currency: string;
+              /**
+               * @description What the amount is for
+               * @enum {string}
+               */
+              per: "slot" | "hour" | "night" | "day" | "person";
+              /** @description What the whole booking costs, in the smallest unit */
+              total: number;
+            } | null;
+            /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+            payment: {
+              /** @enum {string} */
+              mode: "later" | "deposit" | "full";
+              /** @description What has to be paid before it is confirmed */
+              due: number;
+              /** @description Cancelling is free until this many hours before the start */
+              freeCancelHours: number;
+              /** @description What a later cancellation costs */
+              cancelFee: number;
+              /** @description What not coming costs */
+              noShowFee: number;
+              /** @description What was paid */
+              paid: number;
+              /** @description What went back, or is on its way */
+              refunded: number;
+              /** @description What its cancellation or no-show cost; it may be more than was paid */
+              fee: number | null;
+            } | null;
+            /** Format: date-time */
+            createdAt: string;
+            cancelledAt: string | null;
+            cancelReason: string | null;
+            /** @description The session it is for */
+            session?: string;
+            /** @description The units or seats it has */
+            units?: string[];
+            /** @description Its places without a number, by section */
+            places?: {
+              section: string;
+              count: number;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.bookings.noShow": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            resource: string;
+            subject: string;
+            contact: {
+              userId?: string;
+              /** Format: email */
+              email?: string;
+              phone?: string;
+            } | null;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            status:
+              | "requested"
+              | "held"
+              | "confirmed"
+              | "checked_in"
+              | "completed"
+              | "cancelled"
+              | "expired"
+              | "no_show";
+            expiresAt: string | null;
+            idempotencyKey: string;
+            metadata: {
+              [key: string]: string;
+            };
+            /** @description The zone it starts in; none for a booking made before zones */
+            zone: string | null;
+            /** @description The date that zone started on, which daily limits count */
+            zoneDate: string | null;
+            space: string | null;
+            /** @description Where it ends, if that is another space */
+            endSpace: string | null;
+            party: number;
+            /** @enum {string} */
+            channel: "public" | "private";
+            /** @description The price when it was held or booked */
+            price: {
+              /** @description In the currency's smallest unit, e.g. cents */
+              amount: number;
+              /** @description ISO 4217, e.g. EUR */
+              currency: string;
+              /**
+               * @description What the amount is for
+               * @enum {string}
+               */
+              per: "slot" | "hour" | "night" | "day" | "person";
+              /** @description What the whole booking costs, in the smallest unit */
+              total: number;
+            } | null;
+            /** @description What it asks to be paid, in the price's currency and smallest unit, fixed when it was held or booked; null when there is nothing to pay */
+            payment: {
+              /** @enum {string} */
+              mode: "later" | "deposit" | "full";
+              /** @description What has to be paid before it is confirmed */
+              due: number;
+              /** @description Cancelling is free until this many hours before the start */
+              freeCancelHours: number;
+              /** @description What a later cancellation costs */
+              cancelFee: number;
+              /** @description What not coming costs */
+              noShowFee: number;
+              /** @description What was paid */
+              paid: number;
+              /** @description What went back, or is on its way */
+              refunded: number;
+              /** @description What its cancellation or no-show cost; it may be more than was paid */
+              fee: number | null;
+            } | null;
             /** Format: date-time */
             createdAt: string;
             cancelledAt: string | null;
@@ -867,6 +1651,520 @@ export interface operations {
             /** Format: date-time */
             createdAt: string;
             offeredAt: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.search": {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+        resource?: string;
+        space?: string;
+        type?:
+          | "person"
+          | "room"
+          | "venue"
+          | "rental"
+          | "lodging"
+          | "class"
+          | "seated"
+          | "table"
+          | "custom";
+        party?: number;
+        channel?: "public" | "private";
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** @description The resource's key in this environment, e.g. room:north */
+              resource: string;
+              name: string;
+              /** @enum {string} */
+              type:
+                | "person"
+                | "room"
+                | "venue"
+                | "rental"
+                | "lodging"
+                | "class"
+                | "seated"
+                | "table"
+                | "custom";
+              /** @description The IANA time zone the opening hours are in, e.g. Europe/Berlin */
+              timeZone: string;
+              slots: {
+                zone: string;
+                /**
+                 * Format: date
+                 * @description The date the zone starts on
+                 */
+                date: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+                space: string | null;
+                price: {
+                  /** @description In the currency's smallest unit, e.g. cents */
+                  amount: number;
+                  /** @description ISO 4217, e.g. EUR */
+                  currency: string;
+                  /**
+                   * @description What the amount is for
+                   * @enum {string}
+                   */
+                  per: "slot" | "hour" | "night" | "day" | "person";
+                  /** @description What the whole booking costs, in the smallest unit */
+                  total: number;
+                } | null;
+                /** @description Bookings the zone still takes on this date, if it has a limit */
+                left: number | null;
+                /** @description Units free at this time, for a resource that has them */
+                units?: number;
+              }[];
+              /** @description Dates an exception closes, with the public text */
+              closed: {
+                /** Format: date */
+                date: string;
+                text: string | null;
+              }[];
+              /** @description The next free slot, when the asked range has none */
+              next: {
+                zone: string;
+                /**
+                 * Format: date
+                 * @description The date the zone starts on
+                 */
+                date: string;
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+                space: string | null;
+                price: {
+                  /** @description In the currency's smallest unit, e.g. cents */
+                  amount: number;
+                  /** @description ISO 4217, e.g. EUR */
+                  currency: string;
+                  /**
+                   * @description What the amount is for
+                   * @enum {string}
+                   */
+                  per: "slot" | "hour" | "night" | "day" | "person";
+                  /** @description What the whole booking costs, in the smallest unit */
+                  total: number;
+                } | null;
+                /** @description Bookings the zone still takes on this date, if it has a limit */
+                left: number | null;
+                /** @description Units free at this time, for a resource that has them */
+                units?: number;
+              } | null;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.sessions.get": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @description The session's key, e.g. yoga:2027-03-02 */
+            key: string;
+            /** @description The resource's key in this environment, e.g. room:north */
+            resource: string;
+            name: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @description How many people it takes. Needed for a resource with capacity pool, and only there */
+            capacity: number | null;
+            /** @description The seat map it copies. Needed for a resource with capacity units, and only there */
+            seatMap: string | null;
+            /** @description What one place costs, in every section without its own price */
+            price: {
+              /** @description In the currency's smallest unit, e.g. cents */
+              amount: number;
+              /** @description ISO 4217, e.g. EUR */
+              currency: string;
+            } | null;
+            /** @description The price of a place by section, all in one currency */
+            prices: {
+              section: string;
+              /** @description In the currency's smallest unit, e.g. cents */
+              amount: number;
+              /** @description ISO 4217, e.g. EUR */
+              currency: string;
+            }[];
+            /** @description Seats that are not sold */
+            unavailable: string[];
+            /** @description Refuse a choice that leaves one free seat alone in its row, while another choice would not */
+            avoidSingleSeats: boolean;
+            /** @enum {string} */
+            status: "open" | "cancelled";
+            /** @description Everything it sells */
+            places: number;
+            /** @description What of that is free now */
+            left: number;
+            /** Format: date-time */
+            createdAt: string;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.sessions.list": {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        resource?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** @description The session's key, e.g. yoga:2027-03-02 */
+              key: string;
+              /** @description The resource's key in this environment, e.g. room:north */
+              resource: string;
+              name: string;
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              /** @description How many people it takes. Needed for a resource with capacity pool, and only there */
+              capacity: number | null;
+              /** @description The seat map it copies. Needed for a resource with capacity units, and only there */
+              seatMap: string | null;
+              /** @description What one place costs, in every section without its own price */
+              price: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+              } | null;
+              /** @description The price of a place by section, all in one currency */
+              prices: {
+                section: string;
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+              }[];
+              /** @description Seats that are not sold */
+              unavailable: string[];
+              /** @description Refuse a choice that leaves one free seat alone in its row, while another choice would not */
+              avoidSingleSeats: boolean;
+              /** @enum {string} */
+              status: "open" | "cancelled";
+              /** @description Everything it sells */
+              places: number;
+              /** @description What of that is free now */
+              left: number;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "scheduling.sessions.seats": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            session: {
+              /** @description The session's key, e.g. yoga:2027-03-02 */
+              key: string;
+              /** @description The resource's key in this environment, e.g. room:north */
+              resource: string;
+              name: string;
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              /** @description How many people it takes. Needed for a resource with capacity pool, and only there */
+              capacity: number | null;
+              /** @description The seat map it copies. Needed for a resource with capacity units, and only there */
+              seatMap: string | null;
+              /** @description What one place costs, in every section without its own price */
+              price: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+              } | null;
+              /** @description The price of a place by section, all in one currency */
+              prices: {
+                section: string;
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+              }[];
+              /** @description Seats that are not sold */
+              unavailable: string[];
+              /** @description Refuse a choice that leaves one free seat alone in its row, while another choice would not */
+              avoidSingleSeats: boolean;
+              /** @enum {string} */
+              status: "open" | "cancelled";
+              /** @description Everything it sells */
+              places: number;
+              /** @description What of that is free now */
+              left: number;
+              /** Format: date-time */
+              createdAt: string;
+            };
+            sections: {
+              section: {
+                key: string;
+                name?: string;
+                /** @description Where the section is drawn */
+                at?: {
+                  x: number;
+                  y: number;
+                };
+                /** @description Numbered seats. A section has rows or places, not both */
+                rows?: {
+                  key: string;
+                  /** @description In the order they stand beside each other */
+                  seats: {
+                    key: string;
+                    /** @description Where it is drawn, in units you choose */
+                    at?: {
+                      x: number;
+                      y: number;
+                    };
+                    /** @description The service never picks an accessible seat on its own */
+                    flags?: ("accessible" | "aisle" | "exit_row" | "restricted_view")[];
+                    /** @description An aisle or a pillar follows, so the next seat is not beside it */
+                    gapAfter?: boolean;
+                  }[];
+                }[];
+                /** @description How many people stand in it, without numbers */
+                places?: number;
+              };
+              price?: {
+                /** @description In the currency's smallest unit, e.g. cents */
+                amount: number;
+                /** @description ISO 4217, e.g. EUR */
+                currency: string;
+              };
+              /** @description How many places are free now */
+              left: number;
+              /** @description The state of each numbered seat, in the order of the rows */
+              seats?: {
+                name: string;
+                /** @enum {string} */
+                state: "free" | "held" | "booked" | "unavailable";
+                /** Format: date-time */
+                heldUntil?: string;
+              }[];
+            }[];
           };
         };
       };

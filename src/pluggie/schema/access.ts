@@ -51,6 +51,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/sharing/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Whether a person may use a resource: name the role they need at least, or an action. The answer holds their strongest role, what it allows and the grant that gives it. It reads current data every time. */
+    post: operations["access.sharing.check"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sharing/check-many": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A person's strongest role on each of up to 500 resources, in the order asked, for a list or a folder. */
+    post: operations["access.sharing.check-many"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/sharing/visible": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The resources a person can see and their strongest role on each, by type and id. scope=all includes what lies under a shared parent; direct only what was itself shared; personal only what was shared with them or a group of theirs, not with everyone. */
+    get: operations["access.sharing.visible.list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -244,6 +295,286 @@ export interface operations {
               keepUntil: string;
             }[];
             cursor: number;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "access.sharing.check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          user: string;
+          resource: {
+            type: string;
+            id: string;
+          };
+          role?: string;
+          action?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            resource: {
+              type: string;
+              id: string;
+            };
+            role: string | null;
+            actions: string[];
+            /** @description The grant that gives the role. */
+            why: {
+              id: string;
+              resource: {
+                type: string;
+                id: string;
+              };
+              subject:
+                | {
+                    /** @constant */
+                    kind: "user";
+                    id: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: "group";
+                    id: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: "everyone";
+                  };
+              role: string;
+              grantedBy: string | null;
+              expiresAt: string | null;
+              createdAt: string;
+              /** @description True when it was given on a parent, named in `resource`. */
+              inherited: boolean;
+            } | null;
+            allowed: boolean;
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "access.sharing.check-many": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          user: string;
+          resources: {
+            type: string;
+            id: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              resource: {
+                type: string;
+                id: string;
+              };
+              role: string | null;
+              actions: string[];
+              /** @description The grant that gives the role. */
+              why: {
+                id: string;
+                resource: {
+                  type: string;
+                  id: string;
+                };
+                subject:
+                  | {
+                      /** @constant */
+                      kind: "user";
+                      id: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: "group";
+                      id: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: "everyone";
+                    };
+                role: string;
+                grantedBy: string | null;
+                expiresAt: string | null;
+                createdAt: string;
+                /** @description True when it was given on a parent, named in `resource`. */
+                inherited: boolean;
+              } | null;
+            }[];
+          };
+        };
+      };
+      /** @description E_VALIDATION: the input does not fit the schema */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_UNAUTHENTICATED: the call did not come through the gateway */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description E_FORBIDDEN or E_TOKEN_NARROWED: the token may not */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Any other refusal */
+      default: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "access.sharing.visible.list": {
+    parameters: {
+      query: {
+        user: string;
+        type?: string;
+        scope?: "all" | "direct" | "personal";
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              resource: {
+                type: string;
+                id: string;
+              };
+              role: string;
+            }[];
+            nextCursor: string | null;
           };
         };
       };

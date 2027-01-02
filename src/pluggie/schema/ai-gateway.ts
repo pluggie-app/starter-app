@@ -17,6 +17,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/embeddings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Turn up to 100 texts into vectors, in the OpenAI embeddings format. Refused with E_AI_BUDGET before a model is asked when a monthly cap would be passed. */
+    post: operations["ai-gateway.embeddings.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/rerank": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Rank up to 100 documents against a query, most relevant first. Billed by the search: a query with up to 100 documents, a long one counting once per 500 tokens. */
+    post: operations["ai-gateway.rerank.create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/models": {
     parameters: {
       query?: never;
@@ -24,7 +58,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** List the models on offer, in the OpenAI list format, each with its price in micro-dollars per million tokens and whether it reads images. */
+    /** List the models on offer, in the OpenAI list format, each with what it does, its price in micro-dollars and whether it reads images. */
     get: operations["ai-gateway.models.list"];
     put?: never;
     post?: never;
@@ -85,10 +119,12 @@ export interface components {
         created: number;
         owned_by: string;
         /** @enum {string} */
-        operation: "chat";
+        operation: "chat" | "embed" | "rerank";
         vision: boolean;
         input_micros_per_mtok: number;
         output_micros_per_mtok: number;
+        micros_per_search: number;
+        dimensions: number | null;
       }[];
     };
     UsageReport: {
@@ -166,6 +202,35 @@ export interface components {
       /** @constant */
       deleted: true;
     };
+    Embeddings: {
+      /** @constant */
+      object: "list";
+      data: {
+        /** @constant */
+        object: "embedding";
+        index: number;
+        /** @description Numbers, or base64 when asked for */
+        embedding: number[] | string;
+      }[];
+      model: string;
+      usage: {
+        prompt_tokens: number;
+        total_tokens: number;
+      };
+    };
+    Ranking: {
+      id: string;
+      model: string;
+      results: {
+        /** @description The document's place in the request */
+        index: number;
+        relevance_score: number;
+      }[];
+      usage: {
+        search_units: number;
+        total_tokens: number;
+      };
+    };
   };
   responses: never;
   parameters: never;
@@ -237,6 +302,218 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ChatCompletion"];
           "text/event-stream": string;
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Over the monthly budget or a plan limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The caller lacks the action */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The model provider failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No model provider is configured */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "ai-gateway.embeddings.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A model id from ai-gateway.models.list whose operation is embed */
+          model: string;
+          /** @description One text or a list of them */
+          input: string | string[];
+          /**
+           * @description base64 is little-endian 32-bit floats
+           * @default float
+           * @enum {string}
+           */
+          encoding_format?: "float" | "base64";
+          /** @description Accepted and not passed on */
+          user?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Embeddings"];
+        };
+      };
+      /** @description Invalid input */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No valid context */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Over the monthly budget or a plan limit */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The caller lacks the action */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description The model provider failed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+      /** @description No model provider is configured */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
+        };
+      };
+    };
+  };
+  "ai-gateway.rerank.create": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description A model id from ai-gateway.models.list whose operation is rerank */
+          model: string;
+          query: string;
+          documents: string[];
+          /** @description How many to return; all when absent */
+          top_n?: number;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Ranking"];
         };
       };
       /** @description Invalid input */

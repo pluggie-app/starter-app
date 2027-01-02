@@ -26,7 +26,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record up to 1000 events on a meter; all are checked before any is written. */
+    /** Record up to 2500 events on a meter; all are checked before any is written. */
     post: operations["scale.meter.addMany"];
     delete?: never;
     options?: never;

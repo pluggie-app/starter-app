@@ -196,7 +196,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Ship a placed order: one fulfilment per warehouse Catalog holds its stock in, plus one for units held nowhere (untracked or oversold). Ships everything still to ship unless warehouse or lines narrow it. The first shipment of an unpaid order sells its held stock; stock gone by then is E_INSUFFICIENT_STOCK. */
+    /** Ship a placed order: one fulfilment per warehouse Catalog holds its stock in, plus one for units held nowhere (untracked or oversold). Ships everything still to ship unless warehouse or lines narrow it. The first shipment of an unpaid order sells its held stock; stock gone by then is E_INSUFFICIENT_STOCK. An order refunded whole is refused, and one refunded in part outside a return ships only what is still paid for, unless despiteRefund is set. */
     post: operations["commerce.fulfilments.create"];
     delete?: never;
     options?: never;
@@ -229,7 +229,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** Move a fulfilment on (pending, picked, shipped, delivered; never back) or set its carrier and tracking. */
+    /** Move a fulfilment on (pending, picked, shipped, delivered; never back) or set its carrier and tracking. What a refund paid for does not move on; see despiteRefund. */
     put: operations["commerce.fulfilments.update"];
     post?: never;
     delete?: never;
@@ -2244,6 +2244,8 @@ export interface operations {
           carrier?: string;
           /** @description The carrier's tracking number */
           tracking?: string;
+          /** @description Ship units a refund made outside a return may have paid for; false by default. An order refunded whole never ships */
+          despiteRefund?: boolean;
         };
       };
     };
@@ -2437,6 +2439,8 @@ export interface operations {
           carrier?: string;
           /** @description The carrier's tracking number */
           tracking?: string;
+          /** @description Ship units a refund made outside a return may have paid for; false by default. An order refunded whole never ships */
+          despiteRefund?: boolean;
         };
       };
     };
